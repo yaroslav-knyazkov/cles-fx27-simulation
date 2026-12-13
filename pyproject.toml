@@ -1,0 +1,21 @@
+[project]
+name = "simulation-3"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Yaroslav Knyazkov", email = "yar.knaz@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "rocket-physics",
+]
+
+[project.scripts]
+simulation-3 = "simulation_3:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+rocket-physics = { path = "D:/Projects - Ongoing/rocket-physics-2", editable = true }

@@ -1,0 +1,66 @@
+# Example scenario for rocket_physics (rocket-physics-2, stage 2 / M1 point-mass dynamics).
+# Round, plausible numbers for a small single-stage sounding rocket -- not tied to any real
+# vehicle. Loaded and run by simulation_3.main() (see __init__.py).
+
+dynamics = "point"
+seed = 42
+schema_version = 1
+
+[rocket]
+dry_mass = 8.0
+reference_area = 0.0177              # d = 0.15 m frontal circle
+reference_diameter = 0.15
+length = 2.0
+cg_dry = 1.1
+inertia_dry = { roll = 0.02, pitch = 3.2, yaw = 3.2 }
+geometry = { nose_length = 0.4, body_length = 1.5, fin_count = 4.0 }
+
+[rocket.aero]
+name = "linearized"
+params = { c_x0 = 0.35, c_z_alpha = 2.2 }
+
+[motor]
+propellant_mass = 2.5
+burn_time = 3.0
+nozzle_exit_area = 0.002
+cg_offset = 0.2
+inertia_contribution = 0.001
+
+[motor.thrust_curve]
+kind = "samples"
+t = [0.0, 0.3, 1.5, 2.5, 3.0]
+F = [600.0, 850.0, 800.0, 500.0, 0.0]
+
+[site]
+latitude = 45.0
+longitude = -71.0
+elevation = 100.0
+rail_length = 3.0
+rail_azimuth = 90.0
+rail_elevation = 84.0
+
+[environment.atmosphere]
+name = "constant"
+params = { density_kg_m3 = 1.225 }
+
+[environment.wind]
+name = "zero"
+
+[environment.gravity.magnitude]
+name = "constant"
+params = { magnitude_m_s2 = 9.80665 }
+
+[environment.gravity.direction]
+name = "flat-earth"
+
+[control]
+law = "open-loop"
+sample_rate_hz = 10.0
+
+[control.sensor]
+name = "ideal"
+
+[integration]
+max_step = 0.01
+control_sample_rate_hz = 10.0
+event_time_tolerance_s = 0.000001
