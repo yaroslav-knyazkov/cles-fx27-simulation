@@ -1,0 +1,8 @@
+designation = "4025L1355"
+diameter = 0.075            # m
+curve = "data/motors/euroc/pro75-4025L1355.csv"
+propellant_mass = 3.012     # kg
+case_mass = 1.95            # kg, motor without propellant (4.962 loaded)
+burn_time = 3.25            # s, last sample of the curve
+impulse = 4025              # N s, rated
+# TODO: case length, being looked up

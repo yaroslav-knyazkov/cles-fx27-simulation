@@ -1,0 +1,8 @@
+designation = "2060K570"
+diameter = 0.054            # m
+curve = "data/motors/cspace/pro54-2060K570.csv"
+propellant_mass = 0.99      # kg
+case_mass = 0.695           # kg, motor without propellant (1.685 loaded)
+burn_time = 3.59            # s, last sample of the curve
+impulse = 2060              # N s, rated
+case_length = 0.488         # m, from the .ork file

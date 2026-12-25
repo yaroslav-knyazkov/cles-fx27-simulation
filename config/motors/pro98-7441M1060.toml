@@ -1,0 +1,8 @@
+designation = "7441M1060"
+diameter = 0.098            # m
+curve = "data/motors/euroc/pro98-7441M1060.csv"
+propellant_mass = 3.622     # kg
+case_mass = 3.051           # kg, motor without propellant (6.673 loaded)
+burn_time = 7.23            # s, last sample of the curve
+impulse = 7441              # N s, rated
+# TODO: case length, being looked up

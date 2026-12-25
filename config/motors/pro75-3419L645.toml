@@ -1,0 +1,8 @@
+designation = "3419L645"
+diameter = 0.075            # m
+curve = "data/motors/cspace/pro75-3419L645.csv"
+propellant_mass = 2.072     # kg
+case_mass = 1.6798          # kg, motor without propellant (3.7518 loaded)
+burn_time = 5.39            # s, last sample of the curve
+impulse = 3419              # N s, rated
+case_length = 0.486         # m, from the .ork file

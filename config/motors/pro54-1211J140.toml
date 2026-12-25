@@ -1,0 +1,8 @@
+designation = "1211J140"
+diameter = 0.054            # m
+curve = "data/motors/euroc/pro54-1211J140.csv"
+propellant_mass = 0.68      # kg
+case_mass = 0.5998          # kg, motor without propellant (1.2798 loaded)
+burn_time = 9.464           # s, last sample of the curve
+impulse = 1211              # N s, rated
+# TODO: case length, being looked up

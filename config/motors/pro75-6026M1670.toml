@@ -1,0 +1,8 @@
+designation = "6026M1670"
+diameter = 0.075            # m
+curve = "data/motors/euroc/pro75-6026M1670.csv"
+propellant_mass = 2.9561    # kg
+case_mass = 2.2749          # kg, motor without propellant (5.231 loaded)
+burn_time = 3.9             # s, last sample of the curve
+impulse = 6026              # N s, rated
+# TODO: case length, being looked up

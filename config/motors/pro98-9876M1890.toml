@@ -1,0 +1,8 @@
+designation = "9876M1890"
+diameter = 0.098            # m
+curve = "data/motors/euroc/pro98-9876M1890.csv"
+propellant_mass = 5.28      # kg
+case_mass = 3.543           # kg, motor without propellant (8.823 loaded)
+burn_time = 5.365           # s, last sample of the curve
+impulse = 9876              # N s, rated
+# TODO: case length, being looked up

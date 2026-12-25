@@ -1,0 +1,8 @@
+designation = "17907N2540"
+diameter = 0.098            # m
+curve = "data/motors/euroc/pro98-17907N2540.csv"
+propellant_mass = 10.7      # kg
+case_mass = 5.5805          # kg, motor without propellant (16.2805 loaded)
+burn_time = 7.222           # s, last sample of the curve
+impulse = 17907             # N s, rated
+# TODO: case length, being looked up

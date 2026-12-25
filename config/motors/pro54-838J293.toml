@@ -1,0 +1,8 @@
+designation = "838J293"
+diameter = 0.054            # m
+curve = "data/motors/euroc/pro54-838J293.csv"
+propellant_mass = 0.416     # kg
+case_mass = 0.424           # kg, motor without propellant (0.84 loaded)
+burn_time = 2.896           # s, last sample of the curve
+impulse = 838               # N s, rated
+# TODO: case length, being looked up

@@ -1,0 +1,8 @@
+designation = "3618L995"
+diameter = 0.075            # m
+curve = "data/motors/euroc/pro75-3618L995.csv"
+propellant_mass = 1.912     # kg
+case_mass = 1.679           # kg, motor without propellant (3.591 loaded)
+burn_time = 3.8             # s, last sample of the curve
+impulse = 3618              # N s, rated
+# TODO: case length, being looked up

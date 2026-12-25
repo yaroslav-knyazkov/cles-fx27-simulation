@@ -1,0 +1,8 @@
+designation = "19318N3301"
+diameter = 0.098            # m
+curve = "data/motors/euroc/pro98-19318N3301.csv"
+propellant_mass = 10.658    # kg
+case_mass = 5.867           # kg, motor without propellant (16.525 loaded)
+burn_time = 5.875           # s, last sample of the curve
+impulse = 19318             # N s, rated
+case_length = 1.239         # m, from the .ork file
