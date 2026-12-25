@@ -1,21 +1,29 @@
 [project]
 name = "simulation-3"
 version = "0.1.0"
-description = "Add your description here"
+description = "FX27 flight simulations (C'Space, EuRoC) built on the rocket-physics library"
 authors = [
     { name = "Yaroslav Knyazkov", email = "yar.knaz@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "matplotlib>=3.9",
+    "numpy",
     "rocket-physics",
 ]
 
-[project.scripts]
-simulation-3 = "simulation_3:main"
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
 
-[build-system]
-requires = ["uv_build>=0.12.17,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+# Not an installable package: scripts run from this folder (python -m common.check_drag).
+package = false
 
 [tool.uv.sources]
-rocket-physics = { path = "D:/Projects - Ongoing/rocket-physics-2", editable = true }
+rocket-physics = { path = "../../rocket-physics", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
