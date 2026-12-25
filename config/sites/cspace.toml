@@ -1,0 +1,7 @@
+# C'Space launch site and rail. Source: simulation-1/data/cspace/launch_data.py
+latitude = 43.218436       # deg
+longitude = -0.047333      # deg
+elevation = 428.96         # m above sea level
+rail_length = 5.0          # m
+rail_elevation = 85.0      # deg from horizontal
+rail_azimuth = 0.0         # deg from North

@@ -1,0 +1,17 @@
+# C'Space, rocket CS2b
+site = "cspace"
+weather = "isa"
+rocket = "cs2b"
+motor = "pro75-3419L645"
+# airbrake = "..."          # none yet (brake-area step)
+model = "point"
+seed = 2026                 # random seed (any fixed number)
+
+# C'Space target: this fraction of the mean apogee of the uncontrolled flights.
+[target_apogee]
+rule = "fraction_of_uncontrolled_mean"
+fraction = 0.9
+
+[integration]
+max_step = 0.01             # s
+duration = 200.0            # s, longest flight; the run stops at landing

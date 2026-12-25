@@ -1,0 +1,40 @@
+# CS1: transition decreasing. Geometry: open-rocket/fx27_cspace_02_01.ork (all lengths in m).
+aero = "openrocket"        # "openrocket" or "cfd"
+dry_mass = 5.835           # kg, airframe without motor. simulation-1 "pro54_transition"
+
+[geometry]
+surface_roughness_m = 60e-6   # OpenRocket "normal" finish, as in the .ork file
+
+[geometry.nose]
+length = 0.3
+base_diameter = 0.08
+shape = "haack"
+shape_parameter = 0.0
+
+[geometry.forward_tube]
+length = 0.85
+diameter = 0.08
+
+[geometry.mid_transition]
+length = 0.1
+fore_diameter = 0.08
+aft_diameter = 0.06
+
+[geometry.aft_tube]        # motor tube
+length = 0.3357
+diameter = 0.06
+
+[geometry.tail_transition]
+length = 0.0361
+fore_diameter = 0.06
+aft_diameter = 0.0483
+
+[geometry.fins]
+count = 3
+root_chord = 0.1
+tip_chord = 0.1
+semispan = 0.08
+sweep_length = 0.046188
+thickness = 0.0025
+profile = "airfoil"
+station = 1.4857           # root leading edge from the nose tip: end of motor tube - root chord

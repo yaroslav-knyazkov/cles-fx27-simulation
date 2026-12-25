@@ -1,0 +1,6 @@
+# Standard atmosphere, no wind.
+[atmosphere]
+name = "isa"
+
+[wind]
+name = "zero"
