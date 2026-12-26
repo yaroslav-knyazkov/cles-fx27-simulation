@@ -32,10 +32,18 @@ def with_wind(scenario, speed, from_deg):
 def test_the_parts_add_up_to_the_dry_mass(name):
     case = read_toml("cases", name)
     rocket, motor = read_toml("rockets", case["rocket"]), read_toml("motors", case["motor"])
-    parts = mass_layout.airframe_parts(
-        rocket["geometry"], rocket["mass_layout"], motor["case_length"]
-    )
-    assert mass_layout.combine(parts).mass == pytest.approx(rocket["dry_mass"], rel=0.01)
+    model = mass_layout.mass_model(rocket, motor)
+    assert model.scale == pytest.approx(1.0, abs=0.012)
+    assert model.airframe(rocket["geometry"]).mass == pytest.approx(rocket["dry_mass"], rel=1e-12)
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_fins_end_with_the_motor_tube_and_the_nozzle_is_behind_it(name):
+    scenario = load_case(name)
+    fins = scenario["rocket"]["geometry"]["fins"]
+    end = mass_layout.body_end(scenario["rocket"]["geometry"])
+    assert fins["station"] + fins["root_chord"] == pytest.approx(end, abs=1e-6)
+    assert scenario["motor"]["nozzle_station"] == pytest.approx(end + 0.0127, abs=1e-9)
 
 
 def test_combine_two_point_masses():
@@ -50,8 +58,8 @@ def test_shell_of_constant_radius_is_a_hollow_cylinder():
     tube = mass_layout.shell("tube", 0.3, 0.85, lambda x: 0.04, wall)
     exact = mass_layout.cylinder("tube", tube.mass, 0.3, 0.85, 0.04, 0.0375)
     assert tube.mass == pytest.approx(1780 * math.pi * (0.04**2 - 0.0375**2) * 0.85)
-    assert (tube.station, tube.pitch, tube.roll) == pytest.approx(
-        (exact.station, exact.pitch, exact.roll), rel=1e-6
+    assert (tube.cg, tube.pitch, tube.roll) == pytest.approx(
+        (exact.cg, exact.pitch, exact.roll), rel=1e-6
     )
 
 
@@ -64,7 +72,7 @@ def test_a_tangent_nose_ends_at_its_base_radius():
 def test_unknown_layout_is_reported():
     geometry = load_case("cs1")["rocket"]["geometry"]
     with pytest.raises(KeyError, match="decreasing"):
-        mass_layout.airframe_parts(geometry, "nothing", 0.488)
+        mass_layout.fixed_parts(geometry, "nothing", 0.488)
 
 
 # -- lift
@@ -85,6 +93,14 @@ def test_supersonic_fin_slope_is_linear_theory():
     beta = math.sqrt(3.0)  # Mach 2; aspect ratio 2 * 0.1 / 0.1 = 2
     ratio = normal_force.supersonic_fin_ratio(fins, np.array([2.0]))[0]
     assert ratio * 2.0 / beta == pytest.approx(4.0 / beta * (1.0 - 1.0 / (2.0 * beta * 2.0)))
+
+
+def test_lift_of_a_short_fin_is_continuous():
+    fins = VehicleGeometry.model_validate(load_case("eu1")["rocket"]["geometry"]).fins
+    fins = fins.model_copy(update={"semispan": fins.root_chord / 4})  # aspect ratio 0.5
+    around = np.sqrt(1 + np.array([1.999, 2.001]) ** 2)  # beta AR = 1
+    below, above = normal_force.supersonic_fin_ratio(fins, around)
+    assert below == pytest.approx(above, abs=0.002) and above == pytest.approx(1.0, abs=0.002)
 
 
 @pytest.mark.parametrize("name", CASES)

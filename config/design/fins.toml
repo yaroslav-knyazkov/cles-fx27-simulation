@@ -15,8 +15,8 @@ min_flutter_margin = 1.5          # flutter speed / flight speed, smallest along
 speed_cutoff = 20.0               # m/s; margin, damping and alpha are read while the air speed is
                                   # at least this; rail exit is always read
 
-[material]                        # PLACEHOLDERS: replace with the data of the real fin plate
-density = 1780.0                  # kg/m^3, carbon laminate (as in the .ork)
+[material]                        # PLACEHOLDER: replace with the data of the real fin plate.
+                                  # Its density is in config/mass_layout.toml, [shell] fins
 shear_modulus = 5.0e9             # Pa, in plane, woven 0/90 carbon. THE FLUTTER RESULT DEPENDS ON IT
 
 [wind]                            # planar flights of the finalists; headwind along the rail

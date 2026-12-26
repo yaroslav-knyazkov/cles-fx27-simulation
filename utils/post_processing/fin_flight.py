@@ -106,7 +106,7 @@ def analyse(
     k = q * area * cn_alpha * (x_cp - x_cg) / pitch
     z = (q * area * cn_alpha + thrust - drag) / (mass * speed)
     per_c_mq = q * area * d**2 / (2 * speed * pitch)
-    jet = mdot * (geometry.total_length - x_cg) ** 2 / pitch
+    jet = mdot * (motor["nozzle_station"] - x_cg) ** 2 / pitch
     c = -c_mq * per_c_mq + jet
     omega = np.sqrt(np.where(k > 0, k, np.nan))
     zeta = c / (2 * omega)
@@ -202,7 +202,9 @@ def planar(
     heading = flown["site"]["rail_azimuth"]  # a wind FROM the rail's heading is a headwind
     flown["environment"]["wind"] = no_wind if calm else _gust(wind, heading)
     flown["dynamics"] = "planar"
-    flown["rocket"]["rigid_body"] = {"c_mq": c_mq, **_normal_force_table(flown, cfd)}
+    flown["rocket"]["rigid_body"]["c_mq"] = c_mq
+    if cfd is not None:
+        flown["rocket"]["rigid_body"]["normal_force_table"] = _cfd_table(flown, cfd)
     flown["integration"] = {"max_step": max_step, "duration": duration}
     result = api.run_simulation("flight", flown)
     history = api.flight_history(flown, result)
@@ -243,21 +245,16 @@ def _gust(wind: dict, heading: float) -> dict:
     }
 
 
-def _normal_force_table(scenario: dict, cfd: CfdFin | None) -> dict:
-    """The rigid-body fields that make the flight use the CFD lift; empty without CFD.
+def _cfd_table(scenario: dict, cfd: CfdFin) -> dict:
+    """The lift of the CFD file for the flight.
 
     The table is checked over the flight window by analyse(). Below it (on the rail, near apogee)
     the end values are held; nothing is reported from there.
     """
-    if cfd is None:
-        return {}
     scale = cfd.reference_area / scenario["rocket"]["reference_area"]
     mach = np.unique(np.concatenate([[0.0], cfd.mach[cfd.mach > 0], [3.0]]))
     return {
-        "normal_force": "table",
-        "normal_force_table": {
-            "mach": mach.tolist(),
-            "c_n_alpha": (scale * np.interp(mach, cfd.mach, cfd.cn_alpha)).tolist(),
-            "x_cp": np.interp(mach, cfd.mach, cfd.x_cp).tolist(),
-        },
+        "mach": mach.tolist(),
+        "c_n_alpha": (scale * np.interp(mach, cfd.mach, cfd.cn_alpha)).tolist(),
+        "x_cp": np.interp(mach, cfd.mach, cfd.x_cp).tolist(),
     }

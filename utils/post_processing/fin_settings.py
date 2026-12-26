@@ -20,7 +20,7 @@ SETTINGS_KEYS = {
         "min_flutter_margin",
     },
     "window": {"speed_cutoff"},
-    "material": {"density", "shear_modulus"},
+    "material": {"shear_modulus"},
     "wind": {"speed", "gust", "gust_height", "gust_ramp", "settle_angle_deg"},
     "grid": {"semispan", "root_chord", "refine", "max_step"},
 }

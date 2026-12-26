@@ -6,8 +6,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from utils.case.load_case import load_case, read_toml
+from utils.case.mass_layout import MassModel
 from utils.flight.parallel import WORKERS, run_jobs
-from utils.post_processing import design_search, fin_mass, fin_models
+from utils.post_processing import design_search, fin_models
 from utils.post_processing.fin_cfd import CfdFin
 from utils.post_processing.fin_flight import FINE_STEP, Analysis, analyse, planar
 from utils.post_processing.fin_settings import acceptance, load_settings
@@ -20,11 +21,12 @@ class Problem:
     """A case with its present fin."""
 
     case: str
+    rocket: str  # config/rockets/<rocket>.toml; CFD files are checked against it
     settings: dict  # config/design/fins.toml
-    model: fin_mass.MassModel
+    model: MassModel
     scenario: dict
     present: dict  # design values of the present fin
-    base: Analysis # of the present fin
+    base: Analysis  # of the present fin
     ceiling: float | None  # m above ground
 
     @property
@@ -37,17 +39,18 @@ class Problem:
 
 def load_problem(case: str) -> Problem:
     settings = load_settings()
-    model = fin_mass.load_mass_model(case, settings["material"]["density"])
+    model = fin_models.load_mass_model(case)
     scenario = load_case(case, model="point")
     present = design_search.design_values(scenario["rocket"]["geometry"])
     design = fin_models.design_scenario(scenario, model, present)
     base = analyse(design, settings, max_step=FINE_STEP)
-    ceiling = read_toml("cases", case).get("max_apogee")
-    return Problem(case, settings, model, scenario, present, base, ceiling)
+    files = read_toml("cases", case)
+    ceiling = files.get("max_apogee")
+    return Problem(case, files["rocket"], settings, model, scenario, present, base, ceiling)
 
 
 def result_row(
-    variant: str, design: dict, model: fin_mass.MassModel, found: Analysis, settings: dict
+    variant: str, design: dict, model: MassModel, found: Analysis, settings: dict
 ) -> dict:
     """A row of grid.csv and candidates.csv."""
     geometry = design["rocket"]["geometry"]

@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 from rocket_physics.config.geometry import VehicleGeometry
 
+from utils.case import mass_layout, normal_force
 from utils.case.load_case import load_case, read_toml
 from utils.post_processing import (
     design_search,
     fin_cfd,
     fin_flight,
-    fin_mass,
     fin_models,
     fin_report,
     fin_search,
@@ -21,7 +21,7 @@ from utils.post_processing import (
 
 SETTINGS = fin_settings.load_settings()
 LIMITS = SETTINGS["criterion"]
-DENSITY = SETTINGS["material"]["density"]
+DENSITY = mass_layout.read_layout()["shell"]["fins"]["density"]
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +31,7 @@ def cs1():
 
 @pytest.fixture(scope="module")
 def model():
-    return fin_mass.load_mass_model("cs1", DENSITY)
+    return fin_models.load_mass_model("cs1")
 
 
 def values_of(scenario, **change):
@@ -57,12 +57,13 @@ def analysed(present):
 
 
 @pytest.mark.parametrize(
-    ("case", "cg", "margin"), [("cs1", 0.900, 3.58), ("cs2a", 0.956, 3.37), ("cs2b", 1.052, 2.45)]
+    ("case", "cg", "margin"),
+    [("cs1", 0.8956, 3.635), ("cs2a", 0.9521, 3.42), ("cs2b", 1.0487, 2.49)],
 )
 def test_the_present_rocket_has_the_estimated_cg_and_margin(case, cg, margin):
     scenario = load_case(case)
     geometry = scenario["rocket"]["geometry"]
-    mass = fin_mass.load_mass_model(case, DENSITY)
+    mass = fin_models.load_mass_model(case)
     lift_off = mass.wet(geometry)
     assert lift_off.cg == pytest.approx(cg, abs=0.001)
     assert design_search.static_margin(geometry, geometry, lift_off.cg) == pytest.approx(
@@ -75,9 +76,10 @@ def test_the_scenario_carries_this_mass_model(cs1, present, model):
     geometry = cs1["rocket"]["geometry"]
     dry = model.dry(geometry)
     assert present["rocket"]["cg_dry"] == pytest.approx(dry.cg)
-    assert present["rocket"]["inertia_dry"]["pitch"] == pytest.approx(dry.inertia)
+    assert present["rocket"]["inertia_dry"]["pitch"] == pytest.approx(dry.pitch)
     assert present["motor"]["propellant_station"] == pytest.approx(model.propellant.cg)
-    assert present["motor"]["nozzle_station"] == pytest.approx(present["rocket"]["length"])
+    nozzle = mass_layout.body_end(geometry) + 0.0127
+    assert present["motor"]["nozzle_station"] == pytest.approx(nozzle)
 
 
 def test_fin_mass_and_inertia_by_hand(cs1):
@@ -87,59 +89,32 @@ def test_fin_mass_and_inertia_by_hand(cs1):
     radius = 0.03  # motor tube of cs1
     one = DENSITY * chord * span * t
     x = fins["station"] + chord / 2 + fins["sweep_length"] / 2
-    found = fin_mass.fin_set(geometry, DENSITY)
+    found = mass_layout.fin_part(geometry, DENSITY)
     assert found.mass == pytest.approx(3 * one)
     assert found.cg == pytest.approx(x)
     # one swept plate: along the axis c^2/12 + s_w^2/12; 3 fins see half of the radial part
     along = chord**2 / 12 + fins["sweep_length"] ** 2 / 12
     radial = (radius + span / 2) ** 2 + span**2 / 12
-    assert found.inertia == pytest.approx(3 * one * (along + radial / 2))
+    assert found.pitch == pytest.approx(3 * one * (along + radial / 2))
 
 
 def test_a_longer_fin_changes_mass_cg_and_inertia(cs1, model):
     geometry = cs1["rocket"]["geometry"]
     bigger = design_search.with_design(geometry, {"fin_semispan": 0.12})
     before, after = model.airframe(geometry), model.airframe(bigger)
-    old, new = fin_mass.fin_set(geometry, DENSITY), fin_mass.fin_set(bigger, DENSITY)
+    old, new = mass_layout.fin_part(geometry, DENSITY), mass_layout.fin_part(bigger, DENSITY)
     mass = before.mass - old.mass + new.mass
     cg = (before.mass * before.cg - old.mass * old.cg + new.mass * new.cg) / mass
     inertia = (
-        before.inertia
+        before.pitch
         + before.mass * (before.cg - cg) ** 2
-        - (old.inertia + old.mass * (old.cg - cg) ** 2)
-        + (new.inertia + new.mass * (new.cg - cg) ** 2)
+        - (old.pitch + old.mass * (old.cg - cg) ** 2)
+        + (new.pitch + new.mass * (new.cg - cg) ** 2)
     )
     assert after.mass == pytest.approx(mass)
     assert after.cg == pytest.approx(cg)
-    assert after.inertia == pytest.approx(inertia)
-    assert after.mass > before.mass and after.cg > before.cg and after.inertia > before.inertia
-
-
-def test_a_user_with_only_a_cg_gets_the_same_rocket(cs1, model):
-    geometry = cs1["rocket"]["geometry"]
-    airframe = model.airframe(geometry)
-    spec = {"cg_dry": airframe.cg, "inertia_pitch_dry": airframe.inertia}
-    other = fin_mass.load_mass_model("cs1", DENSITY, spec)
-    bigger = design_search.with_design(geometry, {"fin_semispan": 0.12})
-    assert other.airframe(bigger).cg == pytest.approx(model.airframe(bigger).cg)
-    assert other.airframe(bigger).inertia == pytest.approx(model.airframe(bigger).inertia)
-
-
-@pytest.mark.parametrize(
-    "spec",
-    [
-        {},
-        {"cg_dry": 0.8},
-        {"cg_dry": 0.8, "inertia_pitch_dry": 1.0, "part": [{"name": "a", "mass": 5, "x": 1}]},
-        {"cg_dry": 0.8, "inertia_pitch_dry": 0.001},  # less than the fins alone give
-        {"part": [{"name": "a", "mass": -1.0, "x": 1.0}]},
-        {"part": [{"name": "a", "mass": 5.7, "x": 9.0}]},  # outside the rocket
-        {"part": [{"name": "a", "mass": 2.0, "x": 1.0}]},  # far from dry_mass
-    ],
-)
-def test_bad_mass_inputs_are_refused(spec):
-    with pytest.raises(ValueError):
-        fin_mass.load_mass_model("cs1", DENSITY, spec)
+    assert after.pitch == pytest.approx(inertia)
+    assert after.mass > before.mass and after.cg > before.cg and after.pitch > before.pitch
 
 
 # -- criterion and formulas ----------------------------------------------------------------------
@@ -289,8 +264,8 @@ def test_the_analysis_has_the_margin_at_incidence_and_at_lift_off(present, analy
     assert values["margin_incidence_min_cal"] == pytest.approx(series["margin_incidence_cal"].min())
     assert values["margin_incidence_rail_cal"] == series["margin_incidence_cal"][0]
     assert np.all(series["margin_incidence_cal"] < series["margin_cal"])
-    # the number QA estimated by hand for the present cs1 fin at rail exit
-    assert values["margin_incidence_rail_cal"] == pytest.approx(2.60, abs=0.05)
+    # QA by hand: 2.60 with the motor 23 mm further aft, which is 4.4 mm of CG or 0.05 cal
+    assert values["margin_incidence_rail_cal"] == pytest.approx(2.65, abs=0.05)
     lift_off = fin_models.static_margin_of(
         present,
         series["mach"][0],
@@ -351,8 +326,8 @@ def test_values_within_3_percent_of_a_limit_are_flagged():
     assert fin_report.near_limits(line, LIMITS) == []
 
 
-def test_conditions_say_what_body_lift_is_used_for(model, cs1):
-    text = fin_report.conditions_line(SETTINGS, model, 0.9, None, 2000.0)
+def test_conditions_say_what_body_lift_is_used_for():
+    text = fin_report.conditions_line(SETTINGS, 0.9, None, 2000.0)
     assert "WITHOUT body lift" in text and "K = 1.1" in text and "5 deg" in text
     assert "," not in text
     assert "mirrored pair" in fin_report.FLUTTER_NOTE and "0.4" in fin_report.FLUTTER_NOTE
@@ -365,7 +340,7 @@ def cfd_file(path, scenario, rows=None, factor=1.0, mach=None, shift=0.0, rocket
     geometry = VehicleGeometry.model_validate(scenario["rocket"]["geometry"])
     fins = geometry.fins
     mach = np.linspace(0.0, 1.0, 201) if mach is None else mach
-    cn, x_cp = fin_models.total_normal(*fin_models.lift(geometry, mach))
+    cn, x_cp = normal_force.total_lift(*normal_force.part_lift(geometry, mach))
     cx = np.interp(mach, *fin_cfd.cx_table(scenario))
     head = [
         "# SYNTHETIC test data, NOT CFD",
@@ -421,10 +396,6 @@ def test_a_cfd_file_of_another_rocket_is_refused(tmp_path, present):
     path.write_text(text)
     with pytest.raises(ValueError, match="rocket"):
         fin_cfd.read_cfd_fin(path, "cs2a")
-
-
-def test_the_mass_model_knows_its_rocket(model):
-    assert model.rocket == "cs1"
 
 
 @pytest.mark.parametrize(

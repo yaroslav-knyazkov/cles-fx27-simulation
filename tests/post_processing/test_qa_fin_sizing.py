@@ -8,12 +8,13 @@ import numpy as np
 import pytest
 from rocket_physics.config.geometry import VehicleGeometry
 
+from utils.case import mass_layout, normal_force
 from utils.case.load_case import load_case
 from utils.paths import ROOT
-from utils.post_processing import fin_cfd, fin_flight, fin_mass, fin_models, fin_settings
+from utils.post_processing import fin_cfd, fin_flight, fin_models, fin_settings
 
 SETTINGS = fin_settings.load_settings()
-DENSITY = SETTINGS["material"]["density"]
+DENSITY = mass_layout.read_layout()["shell"]["fins"]["density"]
 CFD_FILE = ROOT / "data" / "aerodynamics" / "fin_cfd_cs1_present_SYNTHETIC.csv"
 
 
@@ -37,10 +38,10 @@ def test_fin_set_against_a_fine_plate_integration():
         (dm * ((x - cg) ** 2 + ((radius + y) * math.sin(2 * math.pi * k / 3))[:, None] ** 2)).sum()
         for k in range(3)
     )
-    body = fin_mass.fin_set(geometry, DENSITY)
+    body = mass_layout.fin_part(geometry, DENSITY)
     assert body.mass == pytest.approx(3 * mass, rel=1e-5)
     assert body.cg == pytest.approx(cg, rel=1e-5)
-    assert body.inertia == pytest.approx(inertia, rel=1e-4)
+    assert body.pitch == pytest.approx(inertia, rel=1e-4)
 
 
 @pytest.mark.parametrize("case", ["cs1", "cs2a", "cs2b"])
@@ -71,8 +72,8 @@ def test_normal_force_at_mach_zero_is_barrowman(case):
     station += (cr + ct - cr * ct / (cr + ct)) / 6
     terms.append((cn, station))
     total = sum(a for a, _ in terms)
-    slope, x = fin_models.lift(VehicleGeometry.model_validate(g), np.array([0.0]))
-    got = fin_models.total_normal(slope, x)
+    slope, x = normal_force.part_lift(VehicleGeometry.model_validate(g), np.array([0.0]))
+    got = normal_force.total_lift(slope, x)
     assert got[0][0] == pytest.approx(total, rel=1e-3)
     assert got[1][0] == pytest.approx(sum(a * b for a, b in terms) / total, rel=1e-3)
 
@@ -88,7 +89,7 @@ def test_flutter_speed_is_naca_tn_4197_with_its_constant():
 
 
 def test_reported_damping_is_c_over_2_sqrt_k_and_the_test_aid_is_the_short_period_root():
-    design = fin_mass.load_mass_model("cs1", DENSITY).apply(load_case("cs1", model="point"))
+    design = load_case("cs1", model="point")
     found = fin_flight.analyse(design, SETTINGS)
     s = found.series
     k, z = s["k"][0], s["z"][0]
@@ -127,21 +128,6 @@ def test_bad_cfd_file_is_refused(tmp_path, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8")
     with pytest.raises(ValueError):
         fin_cfd.read_cfd_fin(path, "cs1")
-
-
-@pytest.mark.parametrize(
-    "spec",
-    [
-        {},
-        {"cg_dry": 0.8},
-        {"cg_dry": 2.0, "inertia_pitch_dry": 1.0},
-        {"cg_dry": 0.8, "inertia_pitch_dry": float("nan")},
-        {"part": [{"name": "x", "mass": 1.0, "x": 0.5}]},
-    ],
-)
-def test_bad_mass_input_is_refused(spec):
-    with pytest.raises(ValueError):
-        fin_mass.load_mass_model("cs1", DENSITY, spec)
 
 
 @pytest.mark.parametrize(

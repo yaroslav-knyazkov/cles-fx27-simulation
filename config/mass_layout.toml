@@ -1,12 +1,13 @@
 # Where the mass of the airframe sits. utils/case/mass_layout.py turns it into the CG and the inertia
-# that the 2D (planar) model needs. Source: the components of the open-rocket/*.ork files.
+# that the 2D (planar) model and the fin sizing need. Source: the components of the open-rocket/*.ork files.
 # A rocket (config/rockets/<name>.toml) picks its layout with `mass_layout = "<name>"`.
 #
 # The shells and fins follow the geometry of the rocket. Items are placed by hand:
 #   from     "nose_base" (end of the nose), "motor_front" or "body_end" (end of the motor tube)
 #   start    front end of the item, m aft of `from` (negative: ahead of it)
 #   mass     kg, or a density with outer_radius and inner_radius
-# At the end everything is scaled to the dry_mass of the rocket file, which stays the authority.
+# At the end everything but the fins is scaled to the dry_mass of the rocket file, which stays the
+# authority.
 #
 # PROVISIONAL: the four 1 kg components are round numbers from the .ork files, not weighed parts.
 

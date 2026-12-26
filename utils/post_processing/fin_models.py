@@ -1,9 +1,8 @@
 """The formulas of the fin sizing: lift, body lift, pitch damping, flutter, mass of a design.
 
-NORMAL FORCE. The library's build-up (normal_force_coefficients): one slope C_Na,i and one
-station x_i for the nose, each transition and the fin set. Optional CFD data replace the total
-slope and x_cp. The library's supersonic fin slope (above Mach 1) is half of linear theory's, see
-utils/case/normal_force.py; it is used here as it is.
+NORMAL FORCE. The same as in the 2D runs (utils/case/normal_force.py): the library's build-up, with
+the fins at 4/beta above Mach 1. One slope C_Na,i and one station x_i for the nose, each transition
+and the fin set. Optional CFD data replace the total slope and x_cp.
 
 PITCH DAMPING DERIVATIVE (an input of the library's planar model). The library's moment is
     M = q S d (d / 2V) C_mq Q                        (dynamics/loads.py _damping; Q = pitch rate)
@@ -36,12 +35,12 @@ plate with its centre of mass at mid chord, subsonic, sweep and fin mounting ign
 composite has no single shear modulus. A SCREENING check only.
 """
 
+import copy
 import math
 
 import numpy as np
 from rocket_physics.config.geometry import VehicleGeometry
 from rocket_physics.models.aerodynamics.openrocket import shapes
-from rocket_physics.models.aerodynamics.openrocket.normal_force import normal_force_coefficients
 from rocket_physics.models.mass.properties import (
     MassProperties,
     MassPropertiesConfig,
@@ -49,9 +48,11 @@ from rocket_physics.models.mass.properties import (
 )
 from scipy.integrate import quad
 
+from utils.case.load_case import read_toml
+from utils.case.mass_layout import MassModel, mass_model
+from utils.case.normal_force import normal_force_table, part_lift, total_lift
 from utils.post_processing import design_search
 from utils.post_processing.fin_cfd import CfdFin
-from utils.post_processing.fin_mass import MassModel
 
 BODY_LIFT_K = 1.1  # Galejs body lift (module docstring)
 
@@ -76,9 +77,24 @@ def fin_values(geometry: dict, variant: dict, semispan: float, root_chord: float
     }
 
 
+def load_mass_model(case: str) -> MassModel:
+    """The masses of the rocket and motor of a case, as in the 2D runs."""
+    files = read_toml("cases", case)
+    return mass_model(read_toml("rockets", files["rocket"]), read_toml("motors", files["motor"]))
+
+
 def design_scenario(scenario: dict, model: MassModel, values: dict) -> dict:
     """The case with these fins: drag table, masses, centre of mass and inertia."""
-    return model.apply(design_search.design_scenario(scenario, values))
+    design = copy.deepcopy(design_search.design_scenario(scenario, values))
+    geometry = design["rocket"]["geometry"]
+    rocket, motor = model.fields(geometry)
+    rocket["rigid_body"] |= {
+        "normal_force": "table",
+        "normal_force_table": normal_force_table(geometry),
+    }
+    design["rocket"] |= {"dry_mass": model.dry(geometry).mass, **rocket}
+    design["motor"] |= motor
+    return design
 
 
 def mass_properties(scenario: dict) -> MassProperties:
@@ -101,19 +117,6 @@ def mass_properties(scenario: dict) -> MassProperties:
 # -- lift ----------------------------------------------------------------------------------------
 
 
-def lift(geometry: VehicleGeometry, mach: np.ndarray):
-    """(slope per rad, station m) of each lifting part of the build-up, shape (parts, mach)."""
-    mach = np.atleast_1d(np.asarray(mach, dtype=float))
-    parts = normal_force_coefficients(geometry, mach).components
-    return np.array([p.slope for p in parts]), np.array([p.station for p in parts])
-
-
-def total_normal(slope: np.ndarray, station: np.ndarray):
-    """(C_Na, x_cp) of the whole rocket."""
-    total = slope.sum(axis=0)
-    return total, (slope * station).sum(axis=0) / total
-
-
 def normal_force(geometry: VehicleGeometry, mach: np.ndarray, cfd: CfdFin | None = None):
     """(C_Na, x_cp of the whole rocket, part slopes and stations for the pitch damping).
 
@@ -121,8 +124,8 @@ def normal_force(geometry: VehicleGeometry, mach: np.ndarray, cfd: CfdFin | None
     the build-up's stations and all slopes are scaled by CFD C_Na / build-up C_Na.
     """
     mach = np.atleast_1d(np.asarray(mach, dtype=float))
-    slope, station = lift(geometry, mach)
-    cn_alpha, x_cp = total_normal(slope, station)
+    slope, station = part_lift(geometry, mach)
+    cn_alpha, x_cp = total_lift(slope, station)
     if cfd is not None:
         cfd.check(geometry, mach)
         total = cfd.scale(geometry) * np.interp(mach, cfd.mach, cfd.cn_alpha)

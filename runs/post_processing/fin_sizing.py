@@ -3,7 +3,7 @@
 Run from the project folder:
     python -m runs.post_processing.fin_sizing cs1                  # the search (some minutes)
     python -m runs.post_processing.fin_sizing cs1 --cfd file.csv   # only the fin of a CFD file
-Settings and limits: config/design/fins.toml. Masses: config/mass/<case>.toml (EXAMPLES).
+Settings and limits: config/design/fins.toml. Masses: config/mass_layout.toml (PROVISIONAL).
 Writes output/<case>/point/fin_sizing/. Formulas: utils/post_processing/fin_models.py and
 fin_flight.py; the acceptance criterion: fin_settings.py.
 """
@@ -45,7 +45,7 @@ def study(case: str) -> None:
 def study_cfd(case: str, path: Path) -> None:
     """The fin named in a CFD file: build-up values against CFD values."""
     problem = fin_search.load_problem(case)
-    cfd = read_cfd_fin(path, problem.model.rocket)
+    cfd = read_cfd_fin(path, problem.rocket)
     rows = fin_search.compare_with_cfd(problem, cfd)
     conditions = report.cfd_conditions(problem, cfd)
     lines = report.cfd_remarks(problem, rows, conditions)

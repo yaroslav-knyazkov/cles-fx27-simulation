@@ -56,7 +56,8 @@ rocket, edit `config/rockets/<name>.toml`.
 | `point` | Point mass. Turns into the wind at once. Fast |
 | `planar` | 2D: the rocket pitches, has an angle of attack and turns into the wind with a delay. Only the wind in the plane of the rail counts. About 5 times slower |
 
-The CG and inertia for 2D come from `config/mass_layout.toml` (the parts in the OpenRocket files).
+The CG and inertia for 2D and for fin sizing come from `config/mass_layout.toml` (the parts in the
+OpenRocket files). The fins end at the end of the motor tube, the nozzle is 12.7 mm behind it.
 
 ## Simulations, in this order
 

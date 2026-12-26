@@ -18,16 +18,15 @@ FLUTTER_NOTE = (
 def problem_conditions(problem: Problem) -> str:
     cg = problem.model.wet(problem.geometry).cg
     return conditions_line(
-        problem.settings, problem.model, cg, problem.ceiling, problem.base.apogee
+        problem.settings, cg, problem.ceiling, problem.base.apogee
     )
 
 
-def conditions_line(settings: dict, model, cg: float, ceiling, base: float) -> str:
+def conditions_line(settings: dict, cg: float, ceiling, base: float) -> str:
     """One line without commas, for every CSV row and figure."""
     limits, material = settings["criterion"], settings["material"]
-    mass = "EXAMPLE mass list (not weighed)" if model.example else "mass file of the user"
     text = [
-        f"{mass}: present CG at lift-off {cg:.3f} m from the nose tip",
+        f"PROVISIONAL masses (not weighed): present CG at lift-off {cg:.3f} m from the nose tip",
         f"limits (our choice; no competition rule): margin {limits['min_static_margin_cal']:g}-"
         f"{limits['max_static_margin_cal']:g} cal at zero incidence and >= "
         f"{limits['min_incidence_margin_cal']:g} cal at {limits['incidence_deg']:g} deg with body "
@@ -119,11 +118,13 @@ def remarks(
     mach = max(float(f.analysis.series["mach"].max()) for f in finalists.values())
     if mach > 1.0:
         result.append(
-            f"Finalists reach Mach {mach:.2f}: above Mach 1 the library's fin slope is half of "
-            "linear theory's (margin on the low side) and the flutter formula is subsonic."
+            f"Finalists reach Mach {mach:.2f}: the flutter formula is subsonic, and above Mach 1 "
+            "the centre of pressure of a fin moves aft, which is left out (margin on the low side)."
         )
     scale = problem.model.scale
-    result.append(f"Masses: the parts of config/mass/{problem.case}.toml scaled by {scale:.4f}.")
+    result.append(
+        f"Masses: the parts of config/mass_layout.toml (all but the fins) scaled by {scale:.4f}."
+    )
     return result
 
 

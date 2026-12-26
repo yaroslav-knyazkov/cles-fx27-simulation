@@ -18,16 +18,17 @@
     python -m runs.post_processing.fin_sizing cs1                  # search, several minutes
     python -m runs.post_processing.fin_sizing cs1 --cfd <file.csv> # only the fin named in a CFD file
 
-Settings: `config/design/fins.toml` (unknown keys are refused). Masses: `config/mass/<case>.toml`.
+Settings: `config/design/fins.toml` (unknown keys are refused). Masses: `config/mass_layout.toml`.
 Code: `runs/post_processing/fin_sizing.py` and `utils/post_processing/fin_*.py` (settings, models,
-mass, cfd, flight, search, plots, report). Tests:
+cfd, flight, search, plots, report). Tests:
 `tests/post_processing/test_fin_sizing.py`, `tests/post_processing/test_qa_fin_sizing.py`.
 
 A full case takes about 4 to 7 minutes on 4 workers (about 950 point-mass and 8 planar flights).
 
 ## Equations and sources
 
-- Normal force: the library's `normal_force_coefficients` (OpenRocket build-up).
+- Normal force: the library's `normal_force_coefficients` (OpenRocket build-up), with the fins at
+  4/beta above Mach 1 (`utils/case/normal_force.py`).
 - Body lift at incidence (Galejs): `C_N,body = K (A_plan/A_ref) sin^2(a)`, K = 1.1, at the planform
   centroid of the body without fins. Source: OpenRocket thesis eqs. (3.26)/(3.27) as quoted in
   rocket-physics `dev/docs/openrocket-aero-proposal.md`, section 3.1 "Extension 2" (lines 351-362).
@@ -125,14 +126,17 @@ by -37 m; verdict unchanged.
 - At 7.3-7.4 deg peak alpha (cs2b) the margin is below the 5 deg value.
 - One C_mq for a planar flight, although it changes by about 20 % with CG and Mach.
 - Planar is 3DOF in the wind plane: no roll, crosswind or thrust misalignment.
-- Above Mach 1 the library's fin slope is half of linear theory's (no case here goes above Mach 1).
+- Above Mach 1 (eu1) the flutter formula is outside its range, and the centre of pressure of a fin
+  stays where it is (in reality it moves aft: the margin is on the low side).
 - The point-mass grid uses a 0.05 s step (apogee within about 0.5 m of 0.01 s).
 - The search refines only the two best variants of the coarse grid.
 
-## The other mass model in this project
+## One mass model and one lift model (26 Dec 2026, decided by the user)
 
-`utils/case/load_case.py` now derives CG, inertia and C_mq itself (`utils/case/mass_layout.py`, added while
-this was built). The two agreed closely when compared: lift-off CG within 4 mm, margin within 0.06
-cal, dry pitch inertia within 1.5 %; same C_mq formula. Differences: motor overhang 12.7 mm there,
-flush here; their fins are not separated by density in a user-editable mass list. This tool overrides
-their rigid-body fields with its own. One of the two should be chosen.
+Fin sizing and the 2D runs now share `utils/case/mass_layout.py` and `utils/case/normal_force.py`:
+
+- The fins end at the end of the motor tube; the nozzle is 12.7 mm behind it. Fin sizing had the
+  motor flush with the end of the tail cone (23 mm further aft on cs1 and cs2a, 9 mm on cs2b).
+- Fin lift above Mach 1 is 4/beta with a tip loss; the library has 2/beta.
+- One mass list, `config/mass_layout.toml`. `config/mass/<case>.toml` is gone, with its option to
+  give only a CG and an inertia. Every rocket can be sized now, also eu1 and eu2.

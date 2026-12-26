@@ -12,7 +12,7 @@ import numpy as np
 from rocket_physics.config.geometry import VehicleGeometry
 
 from utils.case.aerodynamics import aero_selection
-from utils.case.mass_layout import rigid_body_fields
+from utils.case.mass_layout import mass_model
 from utils.case.normal_force import normal_force_table
 from utils.paths import CONFIG, ROOT
 
@@ -78,7 +78,7 @@ def build_scenario(
     for key in ["mass_layout", "dry_mass"]:
         get(rocket, key, rocket_file)
     # CG, inertia, damping and lift: only the 2D model reads them.
-    rocket_body, motor_body = rigid_body_fields(rocket, motor)
+    rocket_body, motor_body = mass_model(rocket, motor).fields(rocket["geometry"])
     rocket_body["rigid_body"] |= {
         "normal_force": "table",
         "normal_force_table": normal_force_table(rocket["geometry"]),
