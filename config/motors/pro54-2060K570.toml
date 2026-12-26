@@ -5,4 +5,5 @@ propellant_mass = 0.99      # kg
 case_mass = 0.695           # kg, motor without propellant (1.685 loaded)
 burn_time = 3.59            # s, last sample of the curve
 impulse = 2060              # N s, rated
-case_length = 0.488         # m, from the .ork file
+grains = "5G"
+case_length = 0.4878        # m, Cesaroni drawing: DIM A 18.83 in + 0.375 in (.ork: 0.488)

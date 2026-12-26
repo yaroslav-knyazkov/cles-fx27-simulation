@@ -1,0 +1,7 @@
+# EuRoC launch site and rail. Source: simulation-1/data/euroc/launch_data.py
+latitude = 39.3897         # deg
+longitude = -8.2890        # deg
+elevation = 160.0          # m above sea level
+rail_length = 12.0         # m
+rail_elevation = 84.0      # deg from horizontal
+rail_azimuth = 133.0       # deg from North

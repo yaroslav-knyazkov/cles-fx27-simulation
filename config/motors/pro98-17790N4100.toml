@@ -5,4 +5,5 @@ propellant_mass = 9.101     # kg
 case_mass = 5.647           # kg, motor without propellant (14.748 loaded)
 burn_time = 4.3             # s, last sample of the curve
 impulse = 17790             # N s, rated
-# TODO: case length, being looked up
+grains = "6GXL"
+case_length = 1.2385        # m, Cesaroni drawing: Gen2 DIM B 48.76 in

@@ -3,14 +3,19 @@ site = "cspace"
 weather = "isa"
 rocket = "cs2b"
 motor = "pro75-3419L645"
-# airbrake = "..."          # none yet (brake-area step)
+airbrake = "v1"             # config/airbrakes/v1.toml; closed unless a control law opens it
 model = "point"
 seed = 2026                 # random seed (any fixed number)
+max_apogee = 3000.0         # m above ground, C'Space ceiling
 
 # C'Space target: this fraction of the mean apogee of the uncontrolled flights.
 [target_apogee]
 rule = "fraction_of_uncontrolled_mean"
 fraction = 0.9
+
+# When the brake may open: "burnout" (C'Space). EuRoC: min_height = 1500.0 (m above ground).
+[airbrake_rules]
+earliest = "burnout"
 
 [integration]
 max_step = 0.01             # s

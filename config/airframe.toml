@@ -1,0 +1,53 @@
+# PROVISIONAL. How the airframe changes with the motor. Used by common/airframe.py (motor sweep).
+# The equations are the user's provisional ones; the numbers were back-solved from the .ork files
+# and will change. All lengths and diameters in m.
+#
+# Length of the body behind the nose, without the tail cone:
+#     main_pipe + length_offset + bulkhead + motor case length
+# The motor picks the type by its diameter: pro54, pro75 or pro98.
+
+main_pipe = 0.85
+bulkhead = 0.01
+transition_length = 0.1
+nose_length = 0.3
+nose_shape = "haack"
+nose_shape_parameter = 0.0
+surface_roughness_m = 60e-6     # OpenRocket "normal" finish
+
+# Fins, the same on every type.
+fin_count = 3
+fin_chord = 0.1                 # root and tip
+fin_thickness = 0.0025
+fin_profile = "airfoil"
+
+# "decreasing" transition: 0.08 tube, transition, thinner motor tube.
+[pro54]
+length_offset = -0.0623         # -offset_1
+forward_diameter = 0.08
+forward_tube = 0.85             # length ahead of the transition
+aft_diameter = 0.06
+tail_length = 0.0361
+tail_diameter = 0.0483
+fin_semispan = 0.08
+fin_sweep = 0.046188
+
+# "equal": one 0.08 tube.
+[pro75]
+length_offset = 0.038           # offset_2
+forward_diameter = 0.08
+aft_diameter = 0.08
+tail_length = 0.022098
+tail_diameter = 0.059182
+fin_semispan = 0.08
+fin_sweep = 0.057735
+
+# "increasing" transition: 0.08 tube, transition, wider motor tube.
+[pro98]
+length_offset = 0.0
+forward_diameter = 0.08
+forward_tube = 0.70
+aft_diameter = 0.103
+tail_length = 0.0444
+tail_diameter = 0.0754
+fin_semispan = 0.1
+fin_sweep = 0.057735

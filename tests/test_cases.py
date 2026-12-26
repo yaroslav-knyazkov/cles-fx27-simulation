@@ -15,7 +15,9 @@ def test_case_is_valid(name):
 
 @pytest.mark.parametrize("name", CASES)
 def test_case_flies(name):
-    result = api.run_simulation("flight", load_case(name))
+    scenario = load_case(name)
+    scenario["integration"]["max_step"] = 0.05  # events only, not accuracy: keeps the tests fast
+    result = api.run_simulation("flight", scenario)
     times = {event.kind: event.time for event in result.events.events}
     apogee_time = result.metrics["apogee_time"]
     assert times["burnout"] < apogee_time < times["ground_impact"]

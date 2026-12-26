@@ -1,0 +1,27 @@
+# What varies in a Monte Carlo study, shared by all cases. ALL VALUES ARE ESTIMATES, 1 sigma.
+# common/uncertainty.py translates them into the library's dispersion fields.
+
+# Normal. Percent of the airframe mass without the motor.
+# Replace by: the spread of weighing the built airframe (and its mass budget before that).
+airframe_mass_percent = 2.0
+
+# Normal. The whole thrust curve is scaled by one factor per flight; the propellant mass is kept.
+# Replace by: motor certification data or the spread of static tests.
+thrust_percent = 3.0
+
+# Normal. The whole c(M) curve is scaled by one factor per flight.
+# Replace by: CFD (then wind tunnel or flight data).
+drag_percent = 10.0
+
+# Normal, around the rail elevation of the site.
+# Replace by: the measured accuracy of setting and holding the rail.
+rail_elevation_deg = 1.0
+
+# Standard deviation of the North and of the East wind component, around the weather's wind
+# (only a zero mean wind is supported, see below).
+# Replace by: wind statistics of the launch site in the launch month.
+# NOTE: the library cannot draw two normal components (its wind takes speed and direction, and it
+# has no Rayleigh distribution). Used instead: direction uniform 0-360 deg and speed uniform from
+# 0 to sqrt(6) x this value. Each component then has exactly this standard deviation and zero
+# mean, but no wind is ever stronger than sqrt(6) x this value.
+wind_component_m_s = 3.0

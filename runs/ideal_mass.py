@@ -1,0 +1,10 @@
+"""Airframe mass that puts the highest Monte Carlo apogee on the case's max_apogee.
+
+Run from the project folder: python -m runs.ideal_mass cs1 [--samples N]
+Writes output/<case>/<model>/ideal_mass/.
+"""
+
+from common import ideal_report
+
+if __name__ == "__main__":
+    ideal_report.main("mass", __doc__)

@@ -1,0 +1,14 @@
+# Airframe dry mass without the motor (kg), by airframe type and motor grain class.
+# Source: ROCKET_CONFIGS in simulation-1/data/euroc/rockets.py. Used by the motor sweep.
+pro54_2G = 5.636
+pro54_3G = 5.709
+pro54_6GXL = 5.962
+pro75_2G = 6.112
+pro75_3G = 6.225
+pro75_4G = 6.406
+pro75_5G = 6.553
+pro75_6GXL = 6.842
+pro98_3G = 6.553
+pro98_4G = 6.769
+pro98_6G = 7.202
+pro98_6GXL = 7.523
