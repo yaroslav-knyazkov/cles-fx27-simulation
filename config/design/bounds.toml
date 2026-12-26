@@ -1,0 +1,24 @@
+# Bounds and settings of the design search (python -m runs.design_search).
+# PROPOSALS, to be confirmed by the user: none of these numbers comes from a rule, a drawing or
+# a manufacturer. SI units (m).
+
+# "motor" = the motor diameter of the case; "fore" = the diameter the tail cone starts at, less
+# 1 mm (the drag build-up has no transition without a change of diameter).
+[variables]
+tail_length       = { lower = 0.01, upper = 0.12 }
+tail_aft_diameter = { lower = "motor", upper = "fore" }
+nose_length       = { lower = 0.20, upper = 0.45 }
+fin_semispan      = { lower = 0.05, upper = 0.12 }
+fin_root_chord    = { lower = 0.06, upper = 0.15 }
+fin_tip_chord     = { lower = 0.03, upper = 0.15 }
+fin_sweep_length  = { lower = 0.0, upper = 0.10 }
+fin_thickness     = { lower = 0.002, upper = 0.004 }   # flutter is NOT checked
+
+[constraints]
+min_static_margin_cal = 1.5     # calibres, with the centre of mass at lift-off (--cg)
+
+[search]
+sweep_points = 7        # values per variable, one at a time
+min_gain_m = 2.0        # a variable is searched if it alone gains at least this
+max_variables = 5       # at most this many
+max_step = 0.05         # s, flight step of sweep and search; the result is re-flown at 0.01

@@ -1,0 +1,11 @@
+# SYNTHETIC - NOT CFD DATA. Made from the cs1 build-up times invented factors, to show the format.
+# Format: common/cfd_curves.py. part = a part of common/component_drag.py, or total.
+# mach > 0; alpha_deg must be 0 for now; cx refers to the area below.
+# reference_area_m2 = 0.0050265482
+part,mach,alpha_deg,cx
+total,0.3,0,0.4117
+total,0.6,0,0.4437
+total,0.9,0,0.5632
+base,0.3,0,0.0552
+base,0.6,0,0.0699
+base,0.9,0,0.1027

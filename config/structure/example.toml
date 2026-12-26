@@ -1,0 +1,172 @@
+# EXAMPLE structure for the internal-loads calculation (python -m runs.loads).
+#
+# THESE ARE THE PLACEHOLDER VALUES of the example MATLAB script (rocket_loads_2.m), copied so the
+# port can be checked against it. They are NOT data about FX27 and they do not match the FX27
+# geometry in config/rockets/. The structures team replaces every number with their own, in a new
+# file config/structure/<name>.toml.
+#
+# SI units. x is measured from the nose tip towards the tail; "x" inside a table with a
+# `section` is measured from the TOP of that section. Weights are forces (N), as in the script.
+
+gravity = 9.81              # m/s^2, turns weights (N) into masses
+slices = 40                 # point weights per section (and per motor) for distributed weight
+
+# ---- sections, ordered from the nose tip to the tail --------------------------------------------
+[[section]]
+name = "Nosecone"
+length = 0.2                # m
+diameter = 0.080            # m, mean outer diameter (the first one is the reference diameter)
+wall = 0.0025               # m
+weight = 1.5                # N, the section's own structure only
+
+[[section]]
+name = "Upper tube"
+length = 0.2
+diameter = 0.080
+wall = 0.0025
+weight = 2.0
+
+[[section]]
+name = "Airbrake section"
+length = 0.2
+diameter = 0.080
+wall = 0.0025
+weight = 4.0
+
+[[section]]
+name = "Lower tube"
+length = 0.55
+diameter = 0.080
+wall = 0.0025
+weight = 3.0
+
+[[section]]
+name = "Connecting rings"
+length = 0.15
+diameter = 0.070
+wall = 0.0025
+weight = 4.0
+
+[[section]]
+name = "Narrower tube"
+length = 0.2
+diameter = 0.060
+wall = 0.0025
+weight = 1.5
+
+# ---- joints: one between each pair of neighbouring sections, in order ---------------------------
+# screws: number of screws (a latch = 1). bolt_circle: diameter (m), needed for 3 screws or more.
+# screw_allowable: allowable load on ONE screw (N); leave the line out if there is none.
+[[joint]]
+name = "Nosecone | Upper tube (latch)"
+tag = "Nose_Upper"
+screws = 1
+
+[[joint]]
+name = "Upper tube | Airbrake (screws)"
+tag = "Upper_Airbrake"
+screws = 20
+bolt_circle = 0.076
+screw_allowable = 1000.0
+
+[[joint]]
+name = "Airbrake | Lower tube (screws)"
+tag = "Airbrake_Lower"
+screws = 20
+bolt_circle = 0.076
+screw_allowable = 1000.0
+
+[[joint]]
+name = "Lower tube | Rings (screws)"
+tag = "Lower_Rings"
+screws = 20
+bolt_circle = 0.076
+screw_allowable = 1000.0
+
+[[joint]]
+name = "Rings | Narrower tube (screws)"
+tag = "Rings_Narrower"
+screws = 20
+bolt_circle = 0.056
+screw_allowable = 1000.0
+
+# ---- lumped masses (point weights). Do not list the motor or the fins here ----------------------
+[[mass]]
+name = "Avionics + parachute"
+section = "Upper tube"
+x = 0.1                     # m from the top of the section
+weight = 6.0                # N
+
+[[mass]]
+name = "Electronics Bay"
+section = "Lower tube"
+x = 0.1
+weight = 6.0
+
+# ---- motor (Cesaroni Pro54 1596K500-18A, the script's default; not the FX27 motor) --------------
+[motor]
+model = "1596K500-18A"
+section = "Lower tube"
+aft_offset = 0.02           # m, aft end of the motor forward of the section's aft end
+thrust_at = "aft"           # where thrust enters the airframe: "aft" (retainer) or "fwd"
+diameter = 0.054            # m
+length = 0.404              # m
+loaded_mass = 1.476         # kg
+propellant_mass = 0.892     # kg
+average_thrust = 498.2      # N
+peak_thrust = 607.9         # N
+burn_time = 3.203           # s
+
+# ---- fins: CG and centre of pressure at the same point ------------------------------------------
+[fins]
+section = "Lower tube"
+x = 0.40
+count = 3
+weight = 2.4                # N, all fins together
+root_chord = 0.15           # m
+tip_chord = 0.07            # m
+span = 0.08                 # m, one fin, body surface to tip
+sweep = 0.06                # m, root leading edge to tip leading edge, axial
+
+# ---- aerodynamics: how the drag is split, and the Barrowman inputs ------------------------------
+[aero]
+nose_cp_fraction = 0.466    # nose centre of pressure / nose length (ogive 0.466, cone 0.667)
+nose_drag_x = 0.10          # m from the top of the first section
+cd_nose = 0.10              # the four Cd add up to the rocket Cd, on the first section's area
+cd_body = 0.25              # skin friction of all tubes together
+cd_fins = 0.10
+cd_base = 0.12              # motor off only
+body_lift = 1.1             # constant K of the body lift
+
+# ---- airbrake -----------------------------------------------------------------------------------
+[brake]
+section = "Airbrake section"
+x = 0.075
+area = 0.004                # m^2, all flaps fully open
+cd = 1.2
+flaps = 3
+cp_radius = 0.055           # m, rocket axis to one flap's centre of pressure
+
+# ---- recovery -----------------------------------------------------------------------------------
+[anchor]                    # shock-cord anchor (not in the first section)
+section = "Upper tube"
+x = 0.18
+
+[[parachute]]
+name = "Drogue"
+diameter = 0.30             # m
+cd = 1.5
+opening_factor = 1.6
+worst_speed = 50.0          # m/s, typed opening speed, used where no speed is simulated
+
+[[parachute]]
+name = "Main"
+diameter = 1.20
+cd = 1.5
+opening_factor = 1.6
+worst_speed = 35.0
+
+# ---- supports for the ground cases --------------------------------------------------------------
+[ground]
+rest_x = 1.5                # m from the nose tip: standing on the tail
+carry_x = [0.45, 1.05]      # m from the nose tip: the two hands
