@@ -1,0 +1,62 @@
+# Fin sizing (python -m runs.fin_sizing <case>). SI units, angles in degrees.
+# All limits are OUR CHOICE for the prototype: none comes from a competition rule.
+
+[criterion]                       # acceptance check: common/fin_sizing.py, acceptance()
+min_static_margin_cal = 1.5       # calibres at zero incidence, smallest from rail exit to apogee
+max_static_margin_cal = 6.0       # calibres at zero incidence, largest from rail exit to apogee
+incidence_deg = 5.0               # angle of attack of the second margin (with body lift)
+min_incidence_margin_cal = 1.0    # calibres at that angle, smallest from rail exit to apogee
+min_damping_ratio = 0.05          # pitch moment alone (Barrowman/Mandell), smallest along the flight
+max_damping_ratio = 0.3           # the same ratio, largest along the flight
+max_angle_of_attack_deg = 15.0    # planar flight with wind and gust (finalists only)
+min_flutter_margin = 1.5          # flutter speed / flight speed, smallest along the flight
+
+[window]
+speed_cutoff = 20.0               # m/s; margin, damping and alpha are read while the air speed is
+                                  # at least this; rail exit is always read
+
+[material]                        # PLACEHOLDERS: replace with the data of the real fin plate
+density = 1780.0                  # kg/m^3, carbon laminate (as in the .ork)
+shear_modulus = 5.0e9             # Pa, in plane, woven 0/90 carbon. THE FLUTTER RESULT DEPENDS ON IT
+
+[wind]                            # planar flights of the finalists; headwind along the rail
+speed = 3.0                       # m/s, from the ground up
+gust = 3.0                        # m/s, added above gust_height; not negative
+gust_height = 15.0                # m above ground (about 0.3 s after the rail)
+gust_ramp = 1.0                   # m of height over which the gust builds up
+settle_angle_deg = 2.0            # "settled": angle of attack stays below this
+
+[grid]
+semispan = { lower = 0.04, upper = 0.16, step = 0.01 }      # m, root to tip
+root_chord = { lower = 0.04, upper = 0.16, step = 0.01 }    # m
+refine = 4                        # whole number: the step is divided by it around the best points
+max_step = 0.05                   # s, flight step of the grid; finalists are re-flown at 0.01
+
+# Planforms and thicknesses. taper = tip chord / root chord; sweep_deg = leading edge sweep
+# (left out: the present fin's). The root trailing edge stays where it is now.
+[[variant]]
+name = "rect_2.5mm"
+taper = 1.0
+thickness = 0.0025
+
+[[variant]]
+name = "rect_2mm"
+taper = 1.0
+thickness = 0.002
+
+[[variant]]
+name = "rect_3mm"
+taper = 1.0
+thickness = 0.003
+
+[[variant]]
+name = "taper_2.5mm"
+taper = 0.5
+sweep_deg = 45.0
+thickness = 0.0025
+
+[[variant]]
+name = "taper_3mm"
+taper = 0.5
+sweep_deg = 45.0
+thickness = 0.003

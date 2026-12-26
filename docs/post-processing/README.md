@@ -10,7 +10,7 @@ Prototypes that later move into rocket-physics as add-ins. The plan is in
 | 3. CFD curves | `python -m runs.cfd_curves cs1` | built, QA defects fixed; no real CFD data yet |
 | 4. Design search | `python -m runs.design_search cs1` | built, QA defects fixed; mass held constant |
 | 5. Structural loads | `python -m runs.loads cs1 --structure example` | built, equal to the MATLAB script, QA defects fixed |
-| 6. Fin sizing | - | waits for the centre of mass and 3DOF |
+| 6. Fin sizing | `python -m runs.fin_sizing cs1` | built, QA defects fixed; example masses; flutter formula not checked against its source |
 
 The fixes made after the QA reports are covered by tests, but QA has not checked them again.
 
@@ -23,7 +23,9 @@ The fixes made after the QA reports are covered by tests, but QA has not checked
 
 ## Needed to go further
 
-- Centre of mass of each rocket (without it no static margin, so the fins are not searched).
+- Real part masses and positions of each rocket. There are two example lists for now, to be made one:
+  `config/mass/<case>.toml` (fin sizing) and `config/mass_layout.toml` (the other runs).
+- The shear modulus of the fin plate, and the original of NACA TN 4197 to check the flutter formula.
 - A structure file for the real rocket: see `config/structure/README.md`.
 - CFD points: format as in `data/aerodynamics/cfd_points_example_SYNTHETIC.csv`.
 - Confirmation of the limits in `config/design/bounds.toml`.
