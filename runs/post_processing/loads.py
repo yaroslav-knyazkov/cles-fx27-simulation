@@ -20,7 +20,7 @@ from utils.case.load_case import load_case, read_toml
 from utils.output.results import run_folder
 from utils.post_processing import load_report as report
 from utils.post_processing import load_study, load_sweep
-from utils.post_processing.load_forces import load_structure
+from utils.post_processing.load_structure import load_structure
 
 GUST = 10.0  # m/s, sideways, ASSUMED
 DESIGN_ALPHA = 10.0  # deg, the script's default design angle

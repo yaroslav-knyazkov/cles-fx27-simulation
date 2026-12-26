@@ -6,7 +6,7 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
-from utils.post_processing.cfd_curves import stamp
+from utils.post_processing.conditions import stamp
 from utils.post_processing.fin_search import Finalist, Problem, axis_values
 
 # Colour-blind safe.

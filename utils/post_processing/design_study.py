@@ -12,6 +12,7 @@ from rocket_physics.config.geometry import VehicleGeometry
 from utils.case.load_case import load_case, read_toml
 from utils.flight import monte_carlo
 from utils.post_processing import cfd_curves, design_search
+from utils.post_processing.conditions import conditions
 
 FINE_STEP = 0.01  # s, the flight step of a case: every reported result is flown with it
 SEARCHES = {
@@ -52,7 +53,7 @@ class Problem:
             self.margin = self._spare_margin
         self._heights: dict[tuple, float] = {}
         self.base = self.fine_apogee(self.present)
-        self.conditions = cfd_curves.conditions(
+        self.conditions = conditions(
             cg=cg,
             min_margin=self.min_margin,
             source=cfd,

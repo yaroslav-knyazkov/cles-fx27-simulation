@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from utils.post_processing import load_forces, load_sweep, loads
+from utils.post_processing import load_forces, load_structure, load_sweep, loads
 from utils.post_processing.load_forces import FlightState
 
 REFERENCE = Path(__file__).parents[1] / "reference" / "loads_matlab.csv"
@@ -20,7 +20,7 @@ REFERENCE = Path(__file__).parents[1] / "reference" / "loads_matlab.csv"
 
 @pytest.fixture(scope="module")
 def structure():
-    return load_forces.load_structure("example")
+    return load_structure.load_structure("example")
 
 
 # ---- hand cases ---------------------------------------------------------------------------------
@@ -253,13 +253,13 @@ def test_flight_states_come_from_the_flight(structure):
 @pytest.fixture
 def build(monkeypatch):
     """The example structure after `edit(tables)`."""
-    original = load_forces.read_toml("structure", "example")
+    original = load_structure.read_toml("structure", "example")
 
     def _build(edit):
         tables = copy.deepcopy(original)
         edit(tables)
-        monkeypatch.setattr(load_forces, "read_toml", lambda folder, name: tables)
-        return load_forces.load_structure("example")
+        monkeypatch.setattr(load_structure, "read_toml", lambda folder, name: tables)
+        return load_structure.load_structure("example")
 
     return _build
 
@@ -314,7 +314,7 @@ def test_a_latch_holding_force_gives_a_margin_against_tension(build):
 
 
 def test_joints_without_a_margin_are_listed(structure):
-    notes = load_forces.unchecked_joints(structure)
+    notes = load_structure.unchecked_joints(structure)
     assert len(notes) == 1
     assert structure.joints[0].name in notes[0]
     assert "NOT CHECKED" in notes[0]
@@ -422,8 +422,8 @@ def matlab_reference() -> dict:
 
 def reference_structure():
     """The example with the drag coefficients typed into the MATLAB run."""
-    return load_forces.with_drag(
-        load_forces.load_structure("example"),
+    return load_structure.with_drag(
+        load_structure.load_structure("example"),
         rocket_cd=0.60,
         brake_cd=1.15,
         parachute_cd=(1.4, 1.55),

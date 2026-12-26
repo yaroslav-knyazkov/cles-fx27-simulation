@@ -14,7 +14,7 @@ INVENTED curves: the ranking compares choices, it does not predict the error of 
 import argparse
 from pathlib import Path
 
-from utils.post_processing import cfd_curves, cfd_study
+from utils.post_processing import cfd_methods, cfd_study
 from utils.post_processing import cfd_report as report
 
 
@@ -28,7 +28,7 @@ def main() -> None:
     sensitivities = {}
     for studied in cases:
         # How much the apogee reacts to c at each Mach number turns drag errors into metres.
-        sensitivity = cfd_curves.apogee_sensitivity(studied.scenario)
+        sensitivity = cfd_methods.apogee_sensitivity(studied.scenario)
         methods = cfd_study.compare_methods(studied, sensitivity)
         report.write_methods(studied, methods, sensitivity)
         report.print_methods(studied.case, methods, sensitivity)

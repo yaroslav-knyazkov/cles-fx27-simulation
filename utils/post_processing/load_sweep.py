@@ -13,12 +13,12 @@ import numpy as np
 
 from utils.post_processing.load_forces import (
     FlightState,
-    Structure,
     ascent_case,
     chute_case,
     motor_weight,
     script_state,
 )
+from utils.post_processing.load_structure import Structure
 from utils.post_processing.loads import Solution, internal_loads, screw_loads, section_stress
 
 ALPHA_LIMIT_DEG = 15.0  # the small-angle range of the Barrowman forces

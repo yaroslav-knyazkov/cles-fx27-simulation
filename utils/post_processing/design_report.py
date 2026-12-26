@@ -12,7 +12,7 @@ from utils.output.results import (
     write_table,
 )
 from utils.post_processing import design_search
-from utils.post_processing.cfd_curves import stamp
+from utils.post_processing.conditions import stamp
 from utils.post_processing.design_study import Choice, Problem
 
 MASS_NOTE = "mass held constant"

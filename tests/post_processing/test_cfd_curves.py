@@ -11,7 +11,8 @@ from rocket_physics.config.geometry import VehicleGeometry
 from utils.case.aerodynamics import openrocket_cx, read_cfd
 from utils.case.load_case import load_case
 from utils.flight import monte_carlo
-from utils.post_processing import cfd_curves, cfd_report, cfd_study
+from utils.post_processing import cfd_curves, cfd_methods, cfd_report, cfd_study
+from utils.post_processing.conditions import conditions
 
 POINTS = np.array([0.3, 0.6, 0.9])
 GRID = np.linspace(0.05, 1.5, 146)
@@ -168,7 +169,7 @@ def test_the_example_file_is_marked_synthetic_and_reads():
 
 def test_the_ratio_is_exact_where_it_should_be_and_the_others_are_not(geometry):
     theory = lambda mach: openrocket_cx(geometry, mach)  # noqa: E731
-    rows = cfd_curves.compare_methods(theory, POINTS, GRID[GRID <= 1.2])
+    rows = cfd_methods.compare_methods(theory, POINTS, GRID[GRID <= 1.2])
     error = {(r["truth"], r["method"]): r["max_error_percent_inside"] for r in rows}
     assert error["level_factor", "ratio"] < 1e-9
     assert error["level_offset", "additive"] < 1e-9
@@ -229,23 +230,23 @@ def test_a_synthetic_file_is_known_as_one(tmp_path):
 
 
 def test_the_conditions_say_what_a_result_rests_on():
-    plain = cfd_curves.conditions()
+    plain = conditions()
     for part in ("mass held constant", "stability NOT checked", "drag: theory", "coasting value"):
         assert part in plain
     assert "ceiling" not in plain
-    text = cfd_curves.conditions(
+    text = conditions(
         cg=1.12, min_margin=1.5, source=Path("x_SYNTHETIC.csv"), synthetic=True, ceiling=3000.0
     )
     assert "CG 1.12 m" in text and "NOT checked" not in text
     assert "SYNTHETIC file x_SYNTHETIC.csv" in text and "ceiling 3000 m" in text
-    real = cfd_curves.conditions(source=Path("run7.csv"))
+    real = conditions(source=Path("run7.csv"))
     assert "CFD file run7.csv" in real and "SYNTHETIC" not in real
     assert "," not in text  # it goes into CSV cells and comment lines
 
 
 def test_a_marked_table_is_still_read_as_an_aero_file(tmp_path, geometry):
     table = cfd_curves.curves(geometry, None)
-    cfd_curves.write_mach_cx(tmp_path / "t.csv", table, cfd_curves.conditions())
+    cfd_curves.write_mach_cx(tmp_path / "t.csv", table, conditions())
     assert "mass held constant" in (tmp_path / "t.csv").read_text()
     mach, cx = read_cfd(tmp_path / "t.csv")
     np.testing.assert_allclose(mach, table.mach)
@@ -254,21 +255,21 @@ def test_a_marked_table_is_still_read_as_an_aero_file(tmp_path, geometry):
 
 def test_the_truths_include_shapes_not_made_from_the_theory():
     own = {"bucket_rise08", "falling_then_rise", "early_rise07", "gentle"}
-    assert own <= set(cfd_curves.SYNTHETIC_TRUTHS)
+    assert own <= set(cfd_methods.SYNTHETIC_TRUTHS)
     for name in own:
-        truth = cfd_curves.SYNTHETIC_TRUTHS[name]
+        truth = cfd_methods.SYNTHETIC_TRUTHS[name]
         np.testing.assert_array_equal(truth(lambda m: 0 * m, POINTS), truth(np.sin, POINTS))
 
 
 def test_mach_sets_are_ranked_by_the_worst_apogee_error_over_truths_and_cases():
     nodes = np.arange(0.0, 1.01, 0.1)
     sensitivities = {
-        "a": cfd_curves.Sensitivity(nodes, np.full(nodes.shape, -10.0)),
-        "b": cfd_curves.Sensitivity(nodes, np.full(nodes.shape, -40.0)),
+        "a": cfd_methods.Sensitivity(nodes, np.full(nodes.shape, -10.0)),
+        "b": cfd_methods.Sensitivity(nodes, np.full(nodes.shape, -40.0)),
     }
     theory = lambda m: 0.4 + 0.1 * np.asarray(m) ** 2  # noqa: E731
     candidates = np.array([0.2, 0.5, 0.8, 1.0])
-    rows = cfd_curves.rank_mach_sets(sensitivities, {"a": theory, "b": theory}, candidates, 3)
+    rows = cfd_methods.rank_mach_sets(sensitivities, {"a": theory, "b": theory}, candidates, 3)
     assert len(rows) == 4
     assert [r["worst_m"] for r in rows] == sorted(r["worst_m"] for r in rows)
     first = rows[0]
@@ -277,11 +278,11 @@ def test_mach_sets_are_ranked_by_the_worst_apogee_error_over_truths_and_cases():
     points = np.array(first["mach"])
     slow = []
     for name, sensitivity in sensitivities.items():
-        for truth in cfd_curves.SYNTHETIC_TRUTHS.values():
+        for truth in cfd_methods.SYNTHETIC_TRUTHS.values():
 
             def difference(m, truth=truth):
                 m = np.maximum(m, 0.05)
-                drawn = cfd_curves.reconstruct("ratio", points, truth(theory, points), theory, m)
+                drawn = cfd_methods.reconstruct("ratio", points, truth(theory, points), theory, m)
                 return drawn - truth(theory, m)
 
             slow.append(abs(sensitivity.apogee_change(difference)))
@@ -329,7 +330,7 @@ def test_every_output_of_the_study_states_its_conditions(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Figure, "savefig", keep)
     nodes = np.arange(0.0, 1.01, 0.1)
-    sensitivity = cfd_curves.Sensitivity(nodes, np.full(nodes.shape, -10.0))
+    sensitivity = cfd_methods.Sensitivity(nodes, np.full(nodes.shape, -10.0))
     monkeypatch.setattr(cfd_study, "CANDIDATES", np.array([0.3, 0.5, 0.6, 0.75, 0.85, 0.9]))
     monkeypatch.setattr(cfd_study, "flown_errors", lambda *args: {"gentle": 1.0})
     studied = studied_cs1(tmp_path)
@@ -347,7 +348,7 @@ def test_every_output_of_the_study_states_its_conditions(tmp_path, monkeypatch):
 
 def test_apogee_error_estimate_matches_a_flown_one():
     scenario = load_case("cs1")
-    sensitivity = cfd_curves.apogee_sensitivity(scenario, spacing=0.1)
+    sensitivity = cfd_methods.apogee_sensitivity(scenario, spacing=0.1)
     params = scenario["rocket"]["aero"]["params"]
     mach, cx = np.array(params["mach"]), np.array(params["cx"])
     changed = cfd_curves.fly_with(scenario, cfd_curves.Curves(mach, {}, 1.05 * cx, mach < 0))

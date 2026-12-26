@@ -14,8 +14,10 @@ from utils.output.results import (
     write_csv,
     write_table,
 )
-from utils.post_processing import cfd_curves
+from utils.post_processing import cfd_curves, cfd_methods
 from utils.post_processing.cfd_study import EARLIER, PLOT_MACH, USUAL, MachChoice, Studied
+from utils.post_processing.conditions import conditions as state_conditions
+from utils.post_processing.conditions import stamp
 
 # Colour-blind safe.
 STYLES = {
@@ -56,15 +58,15 @@ def write_methods(studied: Studied, rows: list[dict], sensitivity) -> None:
 
 
 def plot_methods(path: Path, theory, points: np.ndarray, title: str, conditions: str) -> None:
-    truths = cfd_curves.SYNTHETIC_TRUTHS
+    truths = cfd_methods.SYNTHETIC_TRUTHS
     figure = Figure(figsize=(20, 8.5))
     axes = figure.subplots(2, len(truths) // 2, sharex=True)
     for axis, (name, truth) in zip(axes.flat, truths.items(), strict=True):
         exact = truth(theory, PLOT_MACH)
         values = truth(theory, points)
         curves = {"truth": exact}
-        for method in cfd_curves.METHODS:
-            curves[method] = cfd_curves.reconstruct(method, points, values, theory, PLOT_MACH)
+        for method in cfd_methods.METHODS:
+            curves[method] = cfd_methods.reconstruct(method, points, values, theory, PLOT_MACH)
         for method, curve in curves.items():
             colour, style = STYLES[method]
             width = 2.2 if method == "truth" else 1.3
@@ -79,7 +81,7 @@ def plot_methods(path: Path, theory, points: np.ndarray, title: str, conditions:
         axis.set_xlabel("Mach")
     for axis in axes[:, 0]:
         axis.set_ylabel("drag coefficient")
-    foot = cfd_curves.stamp(figure, conditions)
+    foot = stamp(figure, conditions)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, foot), ncols=7)
     figure.suptitle(title)
@@ -90,7 +92,7 @@ def plot_methods(path: Path, theory, points: np.ndarray, title: str, conditions:
 def print_methods(case: str, rows: list[dict], sensitivity) -> None:
     print(f"\n{case}: highest Mach node {sensitivity.nodes[-1]:.2f}")
     print(f"  {'method':10s} {'rms %':>7s} {'max % in':>9s} {'max % out':>10s} {'apogee m':>9s}")
-    for method in cfd_curves.METHODS:
+    for method in cfd_methods.METHODS:
         own = [row for row in rows if row["method"] == method]
         print(
             f"  {method:10s} {np.mean([r['rms_error_percent'] for r in own]):7.2f}"
@@ -152,7 +154,7 @@ def curves_from_file(path: Path, studied: Studied) -> None:
     up = history.t <= result.metrics["apogee_time"]
     report = cfd_curves.flight_extrapolation(correction, history.t[up], history.mach[up])
     apogee = result.metrics["apogee_agl"]
-    conditions = cfd_curves.conditions(
+    conditions = state_conditions(
         source=path, synthetic=points.synthetic, ceiling=studied.ceiling, base=apogee
     )
 
@@ -213,6 +215,6 @@ def plot_corrected(
     axis.set_xlim(table.mach[0], SHOWN_MACH)
     axis.grid(True, alpha=0.3)
     axis.legend()
-    foot = cfd_curves.stamp(figure, conditions)
+    foot = stamp(figure, conditions)
     figure.tight_layout(rect=(0, foot, 1, 1))
     figure.savefig(path, dpi=130)

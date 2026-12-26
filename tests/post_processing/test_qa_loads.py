@@ -8,8 +8,8 @@ import copy
 import numpy as np
 import pytest
 
-from utils.post_processing import load_forces, load_sweep, loads
 from utils.case.load_case import load_case, read_toml
+from utils.post_processing import load_forces, load_structure, load_sweep, loads
 from utils.post_processing.load_forces import FlightState
 
 
@@ -25,8 +25,8 @@ def build(data, monkeypatch):
     def _build(edit=lambda tables: None):
         tables = copy.deepcopy(data)
         edit(tables)
-        monkeypatch.setattr(load_forces, "read_toml", lambda folder, name: tables)
-        return load_forces.load_structure("example")
+        monkeypatch.setattr(load_structure, "read_toml", lambda folder, name: tables)
+        return load_structure.load_structure("example")
 
     return _build
 

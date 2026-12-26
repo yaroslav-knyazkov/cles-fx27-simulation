@@ -10,7 +10,7 @@
 # Files
 
 - config/structure/example.toml
-- utils/post_processing/loads.py (mechanics), utils/post_processing/load_forces.py (structure + forces), utils/post_processing/load_sweep.py (flight states, envelopes, worst case)
+- utils/post_processing/: loads.py (mechanics), load_structure.py (structure file), load_forces.py (forces), load_sweep.py (flight states, envelopes, worst case), load_study.py, load_report.py
 - runs/post_processing/loads.py
 - tests/post_processing/test_loads.py, tests/reference/loads_matlab.csv
 - scratch: matlab_check/ (make_check.py, loads_check.m, matlab_run.log, matlab_values.csv)

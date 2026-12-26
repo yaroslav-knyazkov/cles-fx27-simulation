@@ -7,12 +7,8 @@ from matplotlib.figure import Figure
 
 from utils.output.results import write_csv, write_table
 from utils.post_processing import load_sweep
-from utils.post_processing.load_forces import (
-    normal_slopes,
-    script_state,
-    unchecked_joints,
-    weights,
-)
+from utils.post_processing.load_forces import normal_slopes, script_state, weights
+from utils.post_processing.load_structure import unchecked_joints
 from utils.post_processing.load_study import COMPARISON, LoadStudy
 
 MACH_LIMIT = 0.8  # above it the subsonic aerodynamic model is not reliable

@@ -1,6 +1,6 @@
 """Which method and which Mach numbers give the best c(M) from a few CFD points?
 
-The truths the choices are tried on are INVENTED curves (cfd_curves.SYNTHETIC_TRUTHS): the ranking
+The truths the choices are tried on are INVENTED curves (cfd_methods.SYNTHETIC_TRUTHS): the ranking
 compares choices, it does not predict the error of real CFD. Used by
 runs/post_processing/cfd_curves.py.
 """
@@ -17,7 +17,8 @@ from utils.case.aerodynamics import openrocket_cx
 from utils.case.load_case import load_case, read_toml
 from utils.flight import monte_carlo
 from utils.output.results import run_folder
-from utils.post_processing import cfd_curves
+from utils.post_processing import cfd_curves, cfd_methods
+from utils.post_processing.conditions import conditions
 
 USUAL = (0.3, 0.6, 0.9)
 # Recommended before the truths with their own shapes were added; kept for comparison.
@@ -45,7 +46,7 @@ class Studied:
     def conditions(self) -> str:
         """What the study of the synthetic truths rests on."""
         base = monte_carlo.to_apogee(self.scenario)[1].metrics["apogee_agl"]
-        return cfd_curves.conditions(
+        return conditions(
             ceiling=self.ceiling,
             base=base,
             extra=("the truths are invented (synthetic) not CFD",),
@@ -64,17 +65,17 @@ def load_studied(case: str) -> Studied:
     )
 
 
-def compare_methods(studied: Studied, sensitivity: cfd_curves.Sensitivity) -> list[dict]:
+def compare_methods(studied: Studied, sensitivity: cfd_methods.Sensitivity) -> list[dict]:
     """The error of every method on every truth, from points at the USUAL Mach numbers."""
     theory, points = studied.theory, np.array(USUAL)
-    rows = cfd_curves.compare_methods(theory, points, PLOT_MACH[PLOT_MACH <= 1.2 + 1e-9])
+    rows = cfd_methods.compare_methods(theory, points, PLOT_MACH[PLOT_MACH <= 1.2 + 1e-9])
     for row in rows:
-        truth, method = cfd_curves.SYNTHETIC_TRUTHS[row["truth"]], row["method"]
+        truth, method = cfd_methods.SYNTHETIC_TRUTHS[row["truth"]], row["method"]
         values = truth(theory, points)
 
         def difference(mach, truth=truth, method=method, values=values):
             mach = np.maximum(mach, PLOT_MACH[0])
-            curve = cfd_curves.reconstruct(method, points, values, theory, mach)
+            curve = cfd_methods.reconstruct(method, points, values, theory, mach)
             return curve - truth(theory, mach)
 
         row["apogee_error_m"] = sensitivity.apogee_change(difference)
@@ -95,10 +96,10 @@ def flown_errors(studied: Studied, points: np.ndarray, exact: dict) -> dict:
         return api.run_simulation("flight", flown).metrics["apogee_agl"]
 
     errors = {}
-    for name, truth in cfd_curves.SYNTHETIC_TRUTHS.items():
+    for name, truth in cfd_methods.SYNTHETIC_TRUTHS.items():
         if name not in exact:
             exact[name] = apogee(truth(theory, mach))
-        curve = cfd_curves.reconstruct("ratio", points, truth(theory, points), theory, mach)
+        curve = cfd_methods.reconstruct("ratio", points, truth(theory, points), theory, mach)
         errors[name] = apogee(curve) - exact[name]
     return errors
 
@@ -119,7 +120,7 @@ class MachChoice:
         self.cases = "+".join(s.case for s in studied)
         theories = {s.case: s.theory for s in studied}
         self.ranked = {
-            count: cfd_curves.rank_mach_sets(sensitivities, theories, CANDIDATES, count)
+            count: cfd_methods.rank_mach_sets(sensitivities, theories, CANDIDATES, count)
             for count in COUNTS
         }
         self.sets = {count: shortlist(rows) for count, rows in self.ranked.items()}
