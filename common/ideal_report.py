@@ -4,8 +4,8 @@ import argparse
 
 import numpy as np
 
-from common import idealize, monte_carlo
-from common.load_case import airframe_mass, load_case, read_toml
+from common import ideal_planar, idealize, monte_carlo
+from common.load_case import add_model_option, airframe_mass, load_case, read_toml
 from common.results import run_folder, write_table
 
 # kind -> (name of the value, unit, "heavier/draggier" word, opposite)
@@ -20,13 +20,19 @@ def main(kind: str, description: str) -> None:
     parser.add_argument("case")
     parser.add_argument("--samples", type=int, default=500)
     parser.add_argument("--percentile", type=float, default=100.0, help="100 = highest flight")
+    add_model_option(parser)
     arguments = parser.parse_args()
 
     case = read_toml("cases", arguments.case)
     if "max_apogee" not in case:
         raise SystemExit(f"config/cases/{arguments.case}.toml has no max_apogee")
     ceiling = case["max_apogee"]
-    scenario = load_case(arguments.case)
+    scenario = load_case(arguments.case, arguments.model)
+    if scenario["dynamics"] == "planar":
+        ideal_planar.report(
+            arguments.case, kind, WORDS[kind], scenario, ceiling, arguments.percentile
+        )
+        return
     mass = airframe_mass(arguments.case)
     name, unit, more, less = WORDS[kind]
 

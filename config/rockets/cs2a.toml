@@ -2,6 +2,7 @@
 # The .ork's two tubes (0.85 + 0.536) are one tube here.
 aero = "openrocket"        # "openrocket" or "cfd"
 dry_mass = 6.393           # kg, airframe without motor. simulation-1 "pro54_equal"
+mass_layout = "equal_pro54"# config/mass_layout.toml, gives the CG and inertia (2D)
 
 [geometry]
 surface_roughness_m = 60e-6   # OpenRocket "normal" finish, as in the .ork file

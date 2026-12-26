@@ -1,0 +1,166 @@
+# Where the mass of the airframe sits. common/mass_layout.py turns it into the CG and the inertia
+# that the 2D (planar) model needs. Source: the components of the open-rocket/*.ork files.
+# A rocket (config/rockets/<name>.toml) picks its layout with `mass_layout = "<name>"`.
+#
+# The shells and fins follow the geometry of the rocket. Items are placed by hand:
+#   from     "nose_base" (end of the nose), "motor_front" or "body_end" (end of the motor tube)
+#   start    front end of the item, m aft of `from` (negative: ahead of it)
+#   mass     kg, or a density with outer_radius and inner_radius
+# At the end everything is scaled to the dry_mass of the rocket file, which stays the authority.
+#
+# PROVISIONAL: the four 1 kg components are round numbers from the .ork files, not weighed parts.
+
+motor_overhang = 0.0127        # m, the motor sticks out behind the motor tube
+
+[shell]                        # wall thickness (m) and density (kg/m^3)
+nose = { thickness = 0.0025, density = 1850.0 }                # fiberglass
+tube = { thickness = 0.0025, density = 1780.0 }                # carbon fiber
+mid_transition = { thickness = 0.002, density = 680.0 }        # "cardboard" in the .ork
+tail_transition = { thickness = 0.0025, density = 2700.0 }     # aluminium
+fins = { density = 1780.0 }                                    # carbon fiber
+
+# In every rocket.
+[[common]]
+name = "parachute bay"
+mass = 1.0
+from = "nose_base"
+start = 0.0
+length = 0.2
+outer_radius = 0.035
+[[common]]
+name = "reaction wheel"
+mass = 1.0
+from = "nose_base"
+start = 0.2
+length = 0.2
+outer_radius = 0.035
+[[common]]
+name = "electronic bay"
+mass = 1.0
+from = "nose_base"
+start = 0.4
+length = 0.2
+outer_radius = 0.035
+[[common]]
+name = "air brakes"
+mass = 1.0
+from = "nose_base"
+start = 0.6
+length = 0.2
+outer_radius = 0.035
+
+# CS1: pro54 motor, transition to a thinner motor tube (fx27_cspace_02_01.ork).
+[[decreasing]]
+name = "transition ring 1"
+density = 2700.0
+from = "nose_base"
+start = 0.80
+length = 0.01
+outer_radius = 0.0375
+inner_radius = 0.0295
+[[decreasing]]
+name = "transition ring 2"
+density = 2700.0
+from = "nose_base"
+start = 0.84
+length = 0.01
+outer_radius = 0.0375
+inner_radius = 0.0295
+[[decreasing]]
+name = "inner tube"
+density = 1780.0
+from = "motor_front"
+start = -0.0104
+length = 0.15
+outer_radius = 0.03
+inner_radius = 0.0275
+[[decreasing]]
+name = "bulkhead"
+density = 2700.0
+from = "motor_front"
+start = -0.0104
+length = 0.01
+outer_radius = 0.0275
+
+# CS2a: pro54 motor in an equal-diameter tube, so centering rings (fx27_cspace_01_03.ork).
+[[equal_pro54]]
+name = "tube coupler"
+density = 2700.0
+from = "motor_front"
+start = -0.1107
+length = 0.1
+outer_radius = 0.0375
+inner_radius = 0.0325
+[[equal_pro54]]
+name = "bulkhead"
+density = 2700.0
+from = "motor_front"
+start = -0.0107
+length = 0.01
+outer_radius = 0.0375
+[[equal_pro54]]
+name = "centering ring 1"
+density = 2700.0
+from = "body_end"
+start = -0.31
+length = 0.01
+outer_radius = 0.0375
+inner_radius = 0.027
+[[equal_pro54]]
+name = "centering ring 2"
+density = 2700.0
+from = "body_end"
+start = -0.06
+length = 0.01
+outer_radius = 0.0375
+inner_radius = 0.027
+
+# CS2b and EU2: pro75 motor, equal diameters (fx27_cspace_03_01.ork).
+[[equal]]
+name = "tube coupler"
+density = 2700.0
+from = "motor_front"
+start = -0.1107
+length = 0.1
+outer_radius = 0.0375
+inner_radius = 0.0325
+[[equal]]
+name = "bulkhead"
+density = 2700.0
+from = "motor_front"
+start = -0.0107
+length = 0.01
+outer_radius = 0.0375
+
+# EU1: pro98 motor, transition to a wider motor tube (fx27_euroc_01_03.ork).
+[[increasing]]
+name = "inner tube"
+density = 1780.0
+from = "nose_base"
+start = 0.70
+length = 0.15
+outer_radius = 0.04
+inner_radius = 0.0375
+[[increasing]]
+name = "transition ring 1"
+density = 2700.0
+from = "nose_base"
+start = 0.80
+length = 0.01
+outer_radius = 0.049
+inner_radius = 0.04
+[[increasing]]
+name = "transition ring 2"
+density = 2700.0
+from = "nose_base"
+start = 0.84
+length = 0.01
+outer_radius = 0.049
+inner_radius = 0.04
+[[increasing]]
+name = "bulkhead"
+density = 2700.0
+from = "motor_front"
+start = -0.0127
+length = 0.01
+outer_radius = 0.049

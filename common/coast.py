@@ -88,9 +88,14 @@ def linearised_body(coast: "Coast", mach_0: float) -> Table:
 
 
 def flight_states(result, scenario: dict) -> dict[str, np.ndarray]:
-    """The states {t, h, vx, vz} of a library flight; vx is the horizontal speed through the air."""
+    """The states {t, h, vx, vz} of a library flight; vx is the horizontal speed through the air.
+    A 2D flight feels only the wind in its plane, the vertical plane of the rail."""
     north_wind, east_wind = wind_of(scenario)
-    y = result.trajectory.y[0]  # columns: position (N, E, Down), velocity (N, E, Down), mass
+    if scenario["dynamics"] == "planar":
+        azimuth = math.radians(scenario["site"]["rail_azimuth"])
+        along = north_wind * math.cos(azimuth) + east_wind * math.sin(azimuth)
+        north_wind, east_wind = along * math.cos(azimuth), along * math.sin(azimuth)
+    y = result.trajectory.y[0]  # columns: position (N, E, Down), velocity (N, E, Down), mass, ...
     return {
         "t": np.asarray(result.trajectory.t),
         "h": -y[:, 2],

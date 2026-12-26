@@ -1,8 +1,12 @@
 """Required air brake size (Algorithm 2 of the report) on the nominal flight and a Monte Carlo.
 
-Run from the project folder: python -m runs.brake_area cs1 [--samples N] [--area CM2]
+Run from the project folder: python -m runs.brake_area cs1 [--model planar] [--samples N]
+                                                          [--area CM2]
 Needs output/<case>/<model>/uncontrolled/ (run runs.uncontrolled first).
 Writes output/<case>/<model>/brake_area/.
+
+With --model planar the powered flight is 2D. The coast after it is always the point mass of
+common/coast.py, which starts from the 2D state (as in the report's Algorithm 2).
 
 The brake is fully open at once from the state x_k (no opening time), as in the report, so these
 are minimum areas. K is found so that the apogee equals the target:
@@ -27,7 +31,13 @@ from scipy.optimize import brentq  # noqa: E402
 
 from common import monte_carlo  # noqa: E402
 from common.coast import Coast, flight_states, linearised_body  # noqa: E402
-from common.load_case import airframe_mass, get, load_case, read_toml  # noqa: E402
+from common.load_case import (  # noqa: E402
+    add_model_option,
+    airframe_mass,
+    get,
+    load_case,
+    read_toml,
+)
 from common.results import run_folder, write_csv, write_table  # noqa: E402
 from common.target import target_apogee  # noqa: E402
 from common.uncertainty import add_uncertainties  # noqa: E402
@@ -155,7 +165,7 @@ def sample_flight(scenario, index: int, burn_time: float, min_height: float):
     The library flies the powered part only; the predictor does the rest.
     """
     sample = api.monte_carlo_sample(scenario, index).model_dump(mode="json")
-    sample["integration"] = {"max_step": monte_carlo.MC_MAX_STEP, "duration": burn_time}
+    sample["integration"]["duration"] = burn_time
     result = api.run_simulation("flight", sample)
     states = flight_states(result, sample)
     coast = Coast(sample)
@@ -264,6 +274,7 @@ def main() -> None:
     parser.add_argument("case")
     parser.add_argument("--samples", type=int, default=200)
     parser.add_argument("--area", type=float, help="brake area (cm^2) to check, default: v1's")
+    add_model_option(parser)
     arguments = parser.parse_args()
 
     case = read_toml("cases", arguments.case)
@@ -271,7 +282,7 @@ def main() -> None:
     brake_name = case.get("airbrake", DEFAULT_BRAKE)
     brake = read_brake(brake_name)
     area = arguments.area if arguments.area is not None else brake["area_m2"] * 1e4
-    scenario = load_case(arguments.case)
+    scenario = load_case(arguments.case, arguments.model)
     model = scenario["dynamics"]
     target = target_apogee(arguments.case, model)
 

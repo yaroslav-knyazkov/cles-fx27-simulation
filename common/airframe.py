@@ -15,6 +15,13 @@ def airframe_type(motor: dict) -> str:
     return f"pro{round(motor['diameter'] * 1000)}"
 
 
+def airframe(motor: dict) -> dict:
+    """The rocket fields `geometry` and `mass_layout` of the airframe for this motor."""
+    with AIRFRAME_FILE.open("rb") as file:
+        kind = tomllib.load(file)[airframe_type(motor)]
+    return {"geometry": geometry(motor), "mass_layout": kind["mass_layout"]}
+
+
 def geometry(motor: dict) -> dict:
     """The geometry table (as in config/rockets/) of the airframe for this motor."""
     with AIRFRAME_FILE.open("rb") as file:

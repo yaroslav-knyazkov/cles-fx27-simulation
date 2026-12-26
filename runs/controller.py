@@ -2,11 +2,11 @@
 
 Run from the project folder:
     python -m runs.controller cs1 [--law C1|C2|C3|all] [--monte-carlo] [--samples N]
-                                  [--controller NAME] [--drag split|linearised]
+                                  [--controller NAME] [--drag split|linearised] [--model planar]
 The controller settings are config/controllers/<name>.toml (default: the case's `controller`, or
 "default"). Writes output/<case>/<model>/controller/<name>_<drag>/.
 
-Plant A is the library's flight (sampled in the Monte Carlo), with the library's sensors and
+Plant A is the library's flight, point mass or 2D (sampled in the Monte Carlo), with the library's sensors and
 VerticalFilter. The prediction plant is M1 (point mass), D2 (split) or D1 (linearised), E1 (ISA),
 W1 (no wind), always with nominal data. Every law and the uncontrolled flight see the same
 samples and sensor seeds.
@@ -29,7 +29,12 @@ from rocket_physics.simulations.flight import run_flight_from_scenario  # noqa: 
 from common import monte_carlo  # noqa: E402
 from common.coast import Coast, Table, flight_states, linearised_body  # noqa: E402
 from common.controllers import LAWS, PETAL_ANGLE  # noqa: E402
-from common.load_case import airframe_mass, load_case, read_toml  # noqa: E402
+from common.load_case import (  # noqa: E402
+    add_model_option,
+    airframe_mass,
+    load_case,
+    read_toml,
+)
 from common.results import run_folder, write_csv, write_table  # noqa: E402
 from common.target import target_apogee  # noqa: E402
 from common.uncertainty import add_uncertainties  # noqa: E402
@@ -44,7 +49,11 @@ register_builtin_adapters(REGISTRY)
 
 
 def make_setup(
-    case_name: str, controller_name: str, target: float | None = None, drag: str | None = None
+    case_name: str,
+    controller_name: str,
+    target: float | None = None,
+    drag: str | None = None,
+    model: str | None = None,
 ) -> dict:
     """Everything that is the same for all flights: nominal data only."""
     case = read_toml("cases", case_name)
@@ -52,7 +61,7 @@ def make_setup(
     if drag is not None:
         settings["drag"] = drag
     rules = case["airbrake_rules"]
-    scenario = load_case(case_name)
+    scenario = load_case(case_name, model)
     if "airbrake" not in scenario:
         raise ValueError(f"config/cases/{case_name}.toml names no airbrake")
     scenario["control"] = {
@@ -221,6 +230,7 @@ def monte_carlo_flights(
     if workers == 1:
         return [fly_sample(setup, laws, index) for index in range(samples)]
     arguments = (setup["case"], setup["name"], setup["target"], setup["settings"]["drag"])
+    arguments += (setup["scenario"]["dynamics"],)
     jobs = [(laws, index) for index in range(samples)]
     with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(arguments,)) as pool:
         return list(pool.map(_fly_in_worker, jobs))
@@ -361,11 +371,12 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=WORKERS)
     parser.add_argument("--controller", help="name in config/controllers/")
     parser.add_argument("--drag", choices=["split", "linearised"])
+    add_model_option(parser)
     arguments = parser.parse_args()
 
     case = read_toml("cases", arguments.case)
     name = arguments.controller or case.get("controller", "default")
-    setup = make_setup(arguments.case, name, drag=arguments.drag)
+    setup = make_setup(arguments.case, name, drag=arguments.drag, model=arguments.model)
     laws = list(LAWS) if arguments.law == "all" else [arguments.law]
     model = setup["scenario"]["dynamics"]
     drag = setup["settings"]["drag"]

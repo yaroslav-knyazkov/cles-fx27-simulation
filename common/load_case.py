@@ -12,23 +12,20 @@ import numpy as np
 from rocket_physics.config.geometry import VehicleGeometry
 
 from common.aerodynamics import aero_selection
+from common.mass_layout import rigid_body_fields
+from common.normal_force import normal_force_table
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config"
 
-# PLACEHOLDERS: the library requires these fields, the point-mass flight does not read them.
-# They are NOT data about any rocket. Replace them before using the planar or 6-DOF models.
-PLACEHOLDER_ROCKET = {
-    "cg_dry": 0.8,  # m from the nose tip
-    "inertia_dry": {"roll": 0.01, "pitch": 1.0, "yaw": 1.0},  # kg m^2
-}
-PLACEHOLDER_MOTOR = {
-    # Only read with a reference_pressure (thrust correction) or power-on base drag: neither here.
+# The library requires these, but no model used here reads them (they matter only for a thrust
+# correction with altitude or a power-on base drag). They are NOT data about any motor.
+UNUSED_MOTOR_FIELDS = {
     "nozzle_exit_area": 0.001,  # m^2
     "cg_offset": 0.0,  # m
     "inertia_contribution": 0.0,  # kg m^2
-    "propellant_station": 1.5,  # m from the nose tip
 }
+MODELS = ["point", "planar"]  # point mass, 2D with rotation
 
 # Settings every case shares.
 GRAVITY = {
@@ -80,6 +77,14 @@ def build_scenario(
     """The scenario dict (schema v2) from the tables of a rocket, motor, site and weather."""
     geometry = VehicleGeometry.model_validate(get(rocket, "geometry", rocket_file))
     t, force = read_thrust_curve(ROOT / get(motor, "curve", motor_file))
+    for key in ["mass_layout", "dry_mass"]:
+        get(rocket, key, rocket_file)
+    # CG, inertia, damping and lift: only the 2D model reads them.
+    rocket_body, motor_body = rigid_body_fields(rocket, motor)
+    rocket_body["rigid_body"] |= {
+        "normal_force": "table",
+        "normal_force_table": normal_force_table(rocket["geometry"]),
+    }
 
     return {
         "schema_version": 2,
@@ -93,13 +98,14 @@ def build_scenario(
             "length": geometry.total_length,
             "geometry": rocket["geometry"],
             "aero": aero_selection(rocket, geometry, rocket_file),
-            **copy.deepcopy(PLACEHOLDER_ROCKET),
+            **rocket_body,
         },
         "motor": {
             "propellant_mass": get(motor, "propellant_mass", motor_file),
             "burn_time": get(motor, "burn_time", motor_file),
             "thrust_curve": {"kind": "samples", "t": t, "F": force},
-            **PLACEHOLDER_MOTOR,
+            **UNUSED_MOTOR_FIELDS,
+            **motor_body,
         },
         "site": site,
         "environment": {
@@ -153,6 +159,13 @@ def airbrake_block(brake: dict, reference_area: float, where: str = "the air bra
         "max_extension": brake.get("max_extension", 1.0),
         "drag": {"name": "constant", "params": {"delta_cd": delta_cd}},
     }
+
+
+def add_model_option(parser) -> None:
+    """The --model option that every run has."""
+    parser.add_argument(
+        "--model", choices=MODELS, help="point mass or 2D with rotation (default: the case's)"
+    )
 
 
 def airframe_mass(name: str) -> float:

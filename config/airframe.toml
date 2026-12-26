@@ -22,6 +22,7 @@ fin_profile = "airfoil"
 
 # "decreasing" transition: 0.08 tube, transition, thinner motor tube.
 [pro54]
+mass_layout = "decreasing"      # config/mass_layout.toml
 length_offset = -0.0623         # -offset_1
 forward_diameter = 0.08
 forward_tube = 0.85             # length ahead of the transition
@@ -33,6 +34,7 @@ fin_sweep = 0.046188
 
 # "equal": one 0.08 tube.
 [pro75]
+mass_layout = "equal"      # config/mass_layout.toml
 length_offset = 0.038           # offset_2
 forward_diameter = 0.08
 aft_diameter = 0.08
@@ -43,6 +45,7 @@ fin_sweep = 0.057735
 
 # "increasing" transition: 0.08 tube, transition, wider motor tube.
 [pro98]
+mass_layout = "increasing"      # config/mass_layout.toml
 length_offset = 0.0
 forward_diameter = 0.08
 forward_tube = 0.70

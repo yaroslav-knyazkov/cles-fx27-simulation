@@ -1,6 +1,6 @@
 """Uncontrolled flight of a case: the nominal flight and a Monte Carlo of the apogee.
 
-Run from the project folder: python -m runs.uncontrolled cs1 [--samples N]
+Run from the project folder: python -m runs.uncontrolled cs1 [--model planar] [--samples N]
 Writes output/<case>/<model>/uncontrolled/.
 """
 
@@ -14,7 +14,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 from rocket_physics import api  # noqa: E402
 
 from common import monte_carlo  # noqa: E402
-from common.load_case import airframe_mass, load_case, read_toml  # noqa: E402
+from common.load_case import (  # noqa: E402
+    add_model_option,
+    airframe_mass,
+    load_case,
+    read_toml,
+)
 from common.results import run_folder, write_csv, write_table  # noqa: E402
 from common.target import target_from_rule  # noqa: E402
 
@@ -37,11 +42,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case")
     parser.add_argument("--samples", type=int, default=500)
+    add_model_option(parser)
     arguments = parser.parse_args()
 
     case = read_toml("cases", arguments.case)
-    scenario = load_case(arguments.case)
-    nominal = api.run_simulation("flight", scenario).metrics
+    scenario = load_case(arguments.case, arguments.model)
+    if scenario["dynamics"] == "planar":  # without a parachute: stop after the apogee
+        nominal = monte_carlo.to_apogee(scenario, max_step=0.01)[1].metrics
+    else:
+        nominal = api.run_simulation("flight", scenario).metrics
     step = case.get("monte_carlo_max_step", monte_carlo.MC_MAX_STEP)
     mass = airframe_mass(arguments.case)
     result = monte_carlo.run(scenario, mass, arguments.samples, max_step=step)

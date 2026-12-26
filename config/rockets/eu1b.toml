@@ -2,6 +2,7 @@
 # All lengths in m. Once the design is fixed, edit this file; it is not regenerated.
 aero = "openrocket"        # "openrocket" or "cfd"
 dry_mass = 7.202           # kg, airframe without motor (config/airframe_masses.toml)
+mass_layout = "increasing" # config/mass_layout.toml, gives the CG and inertia (2D)
 
 [geometry]
 surface_roughness_m = 6e-05   # OpenRocket "normal" finish

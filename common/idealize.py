@@ -27,7 +27,12 @@ def with_value(scenario: dict, airframe_mass: float, kind: str, value: float) ->
     """(scenario, airframe mass) with the airframe mass (kg) or the c(M) scale factor changed."""
     result = copy.deepcopy(scenario)
     if kind == "mass":
+        # The extra mass is spread like the present one: same CG, inertia in proportion (2D only).
+        before = result["rocket"]["dry_mass"]
         result["rocket"]["dry_mass"] += value - airframe_mass
+        factor = result["rocket"]["dry_mass"] / before
+        inertia = result["rocket"]["inertia_dry"]
+        result["rocket"]["inertia_dry"] = {axis: factor * i for axis, i in inertia.items()}
         return result, value
     aero = result["rocket"]["aero"]["params"]
     aero["cx"] = [value * cx for cx in aero["cx"]]
