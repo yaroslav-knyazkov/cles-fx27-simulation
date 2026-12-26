@@ -9,5 +9,5 @@ wheels/
 # Virtual environments
 .venv
 
-# Example outputs
-output/
+# Results (the folder in the root only: utils/output is code)
+/output/
