@@ -1,0 +1,88 @@
+# simulation-3
+
+Flight simulations of the FX27 rockets for C'Space and EuRoC: uncontrolled flight, ideal mass and
+drag, motor sweep, air brake size and air brake controller. The physics comes from the
+`rocket-physics` library.
+
+Run everything from this folder, for example:
+
+```
+.venv/Scripts/python -m runs.uncontrolled cs1
+.venv/Scripts/python -m runs.uncontrolled cs1 --model planar
+```
+
+`--help` after any run lists its options.
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `config/` | What you edit: every rocket, motor, site, weather, air brake and controller |
+| `data/` | Thrust curves and CFD aerodynamics |
+| `runs/` | The simulations, one file each |
+| `common/` | Code the runs share |
+| `tests/` | `.venv/Scripts/python -m pytest` |
+| `output/` | Results. Not in git, everything in it can be made again |
+
+## Rockets (`config/cases/`)
+
+| Case | Competition | Limit or target | State |
+|---|---|---|---|
+| `cs1` | C'Space, decreasing transition, pro54 | below 3000 m | motor chosen |
+| `cs2a` | C'Space, equal diameter, pro54 | below 3000 m | motor chosen |
+| `cs2b` | C'Space, equal diameter, pro75 | below 3000 m | motor chosen |
+| `eu1` | EuRoC, pro98 17907N2540 | 9000 m | provisional motor |
+| `eu1b` | EuRoC, pro98 15227N2501 | 9000 m | alternative to `eu1` |
+| `eu2` | EuRoC, pro75 3618L995 | 3000 m | provisional motor |
+
+A case names a rocket, a motor, a site, a weather, an air brake and a controller. To change a
+rocket, edit `config/rockets/<name>.toml`.
+
+## Models
+
+| `--model` | What it is |
+|---|---|
+| `point` | Point mass. Turns into the wind at once. Fast |
+| `planar` | 2D: the rocket pitches, has an angle of attack and turns into the wind with a delay. Only the wind in the plane of the rail counts. About 5 times slower |
+
+The CG and inertia for 2D come from `config/mass_layout.toml` (the parts in the OpenRocket files).
+
+## Simulations, in this order
+
+| Run | Answers | Needs first |
+|---|---|---|
+| `runs.uncontrolled <case>` | How high does it fly, and how much does that vary? | |
+| `runs.ideal_mass <case>` | Which airframe mass keeps it below the limit? | in 2D: `uncontrolled` in 2D and the point-mass answer |
+| `runs.ideal_drag <case>` | Which drag keeps it below the limit? | same |
+| `runs.motor_sweep` | Which EuRoC motor reaches which height? | |
+| `runs.brake_area <case>` | How large must the air brake be? | `uncontrolled` |
+| `runs.controller <case> --monte-carlo` | How close to the target do C1, C2 and C3 end? | `uncontrolled` |
+| `runs.everything --model <model>` | All of the above for every rocket | |
+| `runs.compare_models` | What changes from point mass to 2D? | results of both |
+
+The runs about loads, fins, component drag, CFD curves and design search are described in
+`docs/post-processing/`.
+
+## Results
+
+```
+output/<case>/<model>/uncontrolled/     summary.csv, samples.csv, apogee.png
+output/<case>/<model>/ideal_mass/       result.csv (highest flight), result_p99.csv
+output/<case>/<model>/ideal_drag/       the same
+output/<case>/<model>/brake_area/       table.csv, summary.csv, area_over_time.png, ...
+output/<case>/<model>/controller/       <sensors>_<drag model>/table14.csv, flight_C1.png, ...
+output/motor_sweep/<model>/             sweep.csv, sweep.png
+output/comparison/                      point mass against 2D
+output/logs/<model>/                    what each step of runs.everything printed
+```
+
+## Provisional values
+
+| Value | File |
+|---|---|
+| Uncertainties: mass, thrust, drag, rail angle, wind | `config/uncertainties.toml` |
+| Air brake area, drag coefficient, speed | `config/airbrakes/` |
+| Sensor noise | `config/controllers/default.toml` |
+| Airframe length equations | `config/airframe.toml` |
+| The four 1 kg components (parachute, wheel, electronics, air brakes) | `config/mass_layout.toml` |
+| Lift above Mach 1: corrected here until the library is | `common/normal_force.py` |
