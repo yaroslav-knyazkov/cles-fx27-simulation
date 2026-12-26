@@ -7,8 +7,8 @@ drag, motor sweep, air brake size and air brake controller. The physics comes fr
 Run everything from this folder, for example:
 
 ```
-.venv/Scripts/python -m runs.uncontrolled cs1
-.venv/Scripts/python -m runs.uncontrolled cs1 --model planar
+.venv/Scripts/python -m runs.uncontrolled.flight cs1
+.venv/Scripts/python -m runs.uncontrolled.flight cs1 --model planar
 ```
 
 `--help` after any run lists its options.
@@ -51,14 +51,14 @@ The CG and inertia for 2D come from `config/mass_layout.toml` (the parts in the 
 
 | Run | Answers | Needs first |
 |---|---|---|
-| `runs.uncontrolled <case>` | How high does it fly, and how much does that vary? | |
-| `runs.ideal_mass <case>` | Which airframe mass keeps it below the limit? | in 2D: `uncontrolled` in 2D and the point-mass answer |
-| `runs.ideal_drag <case>` | Which drag keeps it below the limit? | same |
-| `runs.motor_sweep` | Which EuRoC motor reaches which height? | |
-| `runs.brake_area <case>` | How large must the air brake be? | `uncontrolled` |
-| `runs.controller <case> --monte-carlo` | How close to the target do C1, C2 and C3 end? | `uncontrolled` |
+| `runs.uncontrolled.flight <case>` | How high does it fly, and how much does that vary? | |
+| `runs.uncontrolled.ideal_mass <case>` | Which airframe mass keeps it below the limit? | in 2D: `uncontrolled` in 2D and the point-mass answer |
+| `runs.uncontrolled.ideal_drag <case>` | Which drag keeps it below the limit? | same |
+| `runs.uncontrolled.motor_sweep` | Which EuRoC motor reaches which height? | |
+| `runs.controller_airbrake.brake_area <case>` | How large must the air brake be? | `uncontrolled` |
+| `runs.controller_airbrake.controller <case> --monte-carlo` | How close to the target do C1, C2 and C3 end? | `uncontrolled` |
 | `runs.everything --model <model>` | All of the above for every rocket | |
-| `runs.compare_models` | What changes from point mass to 2D? | results of both |
+| `runs.post_processing.compare_models` | What changes from point mass to 2D? | results of both |
 
 The runs about loads, fins, component drag, CFD curves and design search are described in
 `docs/post-processing/`.
@@ -85,4 +85,4 @@ output/logs/<model>/                    what each step of runs.everything printe
 | Sensor noise | `config/controllers/default.toml` |
 | Airframe length equations | `config/airframe.toml` |
 | The four 1 kg components (parachute, wheel, electronics, air brakes) | `config/mass_layout.toml` |
-| Lift above Mach 1: corrected here until the library is | `common/normal_force.py` |
+| Lift above Mach 1: corrected here until the library is | `utils/case/normal_force.py` |

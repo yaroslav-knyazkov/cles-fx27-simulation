@@ -2,7 +2,7 @@
 
 ## Кратко (RU)
 
-- Сделаны `common/cfd_curves.py` (поправка теоретической c(M) по CFD-точкам) и `common/design_search.py` (поиск формы с наибольшим апогеем), скрипты в `runs/`.
+- Сделаны `utils/post_processing/cfd_curves.py` (поправка теоретической c(M) по CFD-точкам) и `utils/post_processing/design_search.py` (поиск формы с наибольшим апогеем), скрипты в `runs/`.
 - CFD-данных нет: всё проверено на синтетике. Рекомендация по числам Маха: 0.3 / 0.75 / 0.85.
 - Приросты (масса постоянна): cs1 +11 м, cs2a +120 м, cs2b +203 м (без требования "диаметр хвоста не меньше мотора"); с этим требованием -14 / +102 / +62 м.
 - Центр масс неизвестен: оперение не оптимизируется, запас устойчивости не проверяется. Флаттер не проверяется.
@@ -19,7 +19,7 @@
 - `tdd` skill not available; tests written first by hand. No ruff in this venv: lint/format not run.
 
 ## Tests
-tests/test_cfd_curves.py + tests/test_design_search.py: 38 passed. Full suite not run.
+tests/post_processing/test_cfd_curves.py + tests/post_processing/test_design_search.py: 38 passed. Full suite not run.
 
 ## Method comparison, CFD at 0.3/0.6/0.9 (cs1 / cs2a / cs2b), 6 synthetic truths
 | method | rms % (M<=1.2) | max % inside | max % outside | worst apogee error m (linearised) |

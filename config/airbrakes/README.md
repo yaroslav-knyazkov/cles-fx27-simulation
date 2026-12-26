@@ -1,5 +1,5 @@
 Air brake definitions, one TOML per brake. A case uses one with `airbrake = "<name>"`;
-`common/load_case.py` turns it into rocket-physics' `[airbrake]` table. A brake stays closed
+`utils/case/load_case.py` turns it into rocket-physics' `[airbrake]` table. A brake stays closed
 unless a control law opens it, so uncontrolled flights do not change.
 
 | Key | Meaning |

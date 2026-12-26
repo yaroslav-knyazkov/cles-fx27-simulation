@@ -1,4 +1,4 @@
-# PROVISIONAL. How the airframe changes with the motor. Used by common/airframe.py (motor sweep).
+# PROVISIONAL. How the airframe changes with the motor. Used by utils/case/airframe.py (motor sweep).
 # The equations are the user's provisional ones; the numbers were back-solved from the .ork files
 # and will change. All lengths and diameters in m.
 #

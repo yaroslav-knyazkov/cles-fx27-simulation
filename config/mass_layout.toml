@@ -1,4 +1,4 @@
-# Where the mass of the airframe sits. common/mass_layout.py turns it into the CG and the inertia
+# Where the mass of the airframe sits. utils/case/mass_layout.py turns it into the CG and the inertia
 # that the 2D (planar) model needs. Source: the components of the open-rocket/*.ork files.
 # A rocket (config/rockets/<name>.toml) picks its layout with `mass_layout = "<name>"`.
 #

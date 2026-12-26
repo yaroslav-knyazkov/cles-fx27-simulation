@@ -2,7 +2,7 @@
 
 - Порт расчёта внутренних нагрузок (N, V, M) из MATLAB-скрипта в simulation-3, только новые файлы.
 - Сверка с MATLAB R2026b пройдена (одиночные случаи, три перебора худших случаев, винты, напряжения): rtol 1e-9.
-- Эталон: tests/reference/loads_matlab.csv; тесты tests/test_loads.py: 17 passed.
+- Эталон: tests/reference/loads_matlab.csv; тесты tests/post_processing/test_loads.py: 17 passed.
 - Угол атаки в траектории - допущение atan(порыв / воздушная скорость), не результат моделирования.
 - Пример конструкции - заглушки скрипта, не FX27 (масса -39 % к лётной, статически неустойчив).
 - ruff не запускался (не найден в окружении); полный набор тестов проекта не запускался.
@@ -10,14 +10,14 @@
 # Files
 
 - config/structure/example.toml
-- common/loads.py (mechanics), common/load_forces.py (structure + forces), common/load_sweep.py (flight states, envelopes, worst case)
-- runs/loads.py
-- tests/test_loads.py, tests/reference/loads_matlab.csv
+- utils/post_processing/loads.py (mechanics), utils/post_processing/load_forces.py (structure + forces), utils/post_processing/load_sweep.py (flight states, envelopes, worst case)
+- runs/post_processing/loads.py
+- tests/post_processing/test_loads.py, tests/reference/loads_matlab.csv
 - scratch: matlab_check/ (make_check.py, loads_check.m, matlab_run.log, matlab_values.csv)
 
 # Run
 
-`.venv/Scripts/python.exe -m runs.loads cs1 --structure example [--gust 10] [--design-angle 10]` (about 1 min).
+`.venv/Scripts/python.exe -m runs.post_processing.loads cs1 --structure example [--gust 10] [--design-angle 10]` (about 1 min).
 Outputs in output/cs1/point/loads/: worst_case.csv, loads_over_time.csv, screw_study.csv, section_stress.csv, envelope.png, joints.png.
 
 # Questionable points of the script (ported as is, proposals only)

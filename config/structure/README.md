@@ -6,7 +6,7 @@ placeholders, not FX27 data.
 
 Run it from the `simulation-3` folder:
 
-    python -m runs.loads cs1 --structure <name> [--gust 10]
+    python -m runs.post_processing.loads cs1 --structure <name> [--gust 10]
 
 If something in the file is wrong, the run stops and names the file, the item and the key.
 

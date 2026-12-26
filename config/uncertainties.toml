@@ -1,5 +1,5 @@
 # What varies in a Monte Carlo study, shared by all cases. ALL VALUES ARE ESTIMATES, 1 sigma.
-# common/uncertainty.py translates them into the library's dispersion fields.
+# utils/case/uncertainty.py translates them into the library's dispersion fields.
 
 # Normal. Percent of the airframe mass without the motor.
 # Replace by: the spread of weighing the built airframe (and its mass budget before that).

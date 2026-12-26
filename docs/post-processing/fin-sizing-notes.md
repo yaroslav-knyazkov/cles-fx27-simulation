@@ -15,12 +15,12 @@
 
 ## How to run
 
-    python -m runs.fin_sizing cs1                  # search, several minutes
-    python -m runs.fin_sizing cs1 --cfd <file.csv> # only the fin named in a CFD file
+    python -m runs.post_processing.fin_sizing cs1                  # search, several minutes
+    python -m runs.post_processing.fin_sizing cs1 --cfd <file.csv> # only the fin named in a CFD file
 
 Settings: `config/design/fins.toml` (unknown keys are refused). Masses: `config/mass/<case>.toml`.
-Code: `common/fin_mass.py`, `common/fin_sizing.py`, `runs/fin_sizing.py`. Tests:
-`tests/test_fin_sizing.py`, `tests/test_qa_fin_sizing.py`.
+Code: `utils/post_processing/fin_mass.py`, `utils/post_processing/fin_sizing.py`, `runs/post_processing/fin_sizing.py`. Tests:
+`tests/post_processing/test_fin_sizing.py`, `tests/post_processing/test_qa_fin_sizing.py`.
 
 A full case takes about 4 to 7 minutes on 4 workers (about 950 point-mass and 8 planar flights).
 
@@ -130,7 +130,7 @@ by -37 m; verdict unchanged.
 
 ## The other mass model in this project
 
-`common/load_case.py` now derives CG, inertia and C_mq itself (`common/mass_layout.py`, added while
+`utils/case/load_case.py` now derives CG, inertia and C_mq itself (`utils/case/mass_layout.py`, added while
 this was built). The two agreed closely when compared: lift-off CG within 4 mm, margin within 0.06
 cal, dry pitch inertia within 1.5 %; same C_mq formula. Differences: motor overhang 12.7 mm there,
 flush here; their fins are not separated by density in a user-editable mass list. This tool overrides

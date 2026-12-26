@@ -1,4 +1,4 @@
-# Bounds and settings of the design search (python -m runs.design_search).
+# Bounds and settings of the design search (python -m runs.post_processing.design_search).
 # PROPOSALS, to be confirmed by the user: none of these numbers comes from a rule, a drawing or
 # a manufacturer. SI units (m).
 

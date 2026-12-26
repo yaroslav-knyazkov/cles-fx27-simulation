@@ -1,7 +1,7 @@
-# Air brake v1. common/load_case.py turns it into the library's [airbrake] table.
+# Air brake v1. utils/case/load_case.py turns it into the library's [airbrake] table.
 
 # PROVISIONAL: total petal area outside the airframe, fully open (m^2). From
-# runs/brake_area.py (200 samples, split model): the largest 99th percentile of the required area
+# runs/controller_airbrake/brake_area.py (200 samples, split model): the largest 99th percentile of the required area
 # of CS1 (22.4 cm^2), CS2a (30.1) and CS2b (46.5), rounded up to a whole cm^2.
 area_m2 = 47.0e-4
 

@@ -1,7 +1,7 @@
-# Air brake v2, for the EuRoC cases. common/load_case.py turns it into the library's [airbrake] table.
+# Air brake v2, for the EuRoC cases. utils/case/load_case.py turns it into the library's [airbrake] table.
 
 # PROVISIONAL: total petal area outside the airframe, fully open (m^2). From
-# runs/brake_area.py (200 samples, split model): the largest 99th percentile of the required area
+# runs/controller_airbrake/brake_area.py (200 samples, split model): the largest 99th percentile of the required area
 # of EU1 (40.6 cm^2) and EU2 (69.4), rounded up to a whole cm^2. It would also cover CS1-CS2b.
 area_m2 = 70.0e-4
 

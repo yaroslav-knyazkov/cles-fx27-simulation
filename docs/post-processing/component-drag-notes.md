@@ -1,6 +1,6 @@
 ## Кратко (RU)
 
-- Прототип разложения сопротивления по компонентам в simulation-3 готов: `common/component_drag.py`, `runs/component_drag.py`, `tests/test_component_drag.py`.
+- Прототип разложения сопротивления по компонентам в simulation-3 готов: `utils/post_processing/component_drag.py`, `runs/post_processing/component_drag.py`, `tests/post_processing/test_component_drag.py`.
 - Новые тесты 12/12, весь набор simulation-3 111/111.
 - Прогнаны cs1, cs2a, cs2b по 40 выборок Монте-Карло; графики проверены.
 - Главный вклад у всех трёх: трение передней трубы.

@@ -1,4 +1,4 @@
-# EXAMPLE structure for the internal-loads calculation (python -m runs.loads).
+# EXAMPLE structure for the internal-loads calculation (python -m runs.post_processing.loads).
 #
 # THESE ARE THE PLACEHOLDER VALUES of the example MATLAB script (rocket_loads_2.m), copied so the
 # port can be checked against it. They are NOT data about FX27 and they do not match the FX27

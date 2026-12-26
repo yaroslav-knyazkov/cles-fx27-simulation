@@ -18,7 +18,7 @@ dev = [
 ]
 
 [tool.uv]
-# Not an installable package: scripts run from this folder (python -m common.check_drag).
+# Not an installable package: scripts run from this folder (python -m runs.post_processing.check_drag).
 package = false
 
 [tool.uv.sources]

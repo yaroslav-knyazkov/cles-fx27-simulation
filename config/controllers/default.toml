@@ -9,8 +9,8 @@ bisections = 7              # C3: N
 # C2 gains, relative to the authority A0 = (apogee closed - apogee open) at the opening moment:
 # k_p = k_p_factor / A0, k_d = k_d_factor / A0. Factor 1 and 0 are the report's start values.
 # (Or give k_p in 1/m and k_d in s/m directly.) lambda is the weight of eq. a_cost in
-# runs/tune_c2.py, PROVISIONAL: one full petal stroke costs as much as 10 m of apogee error.
-# Factor 16 from runs/tune_c2.py (CS1, CS2a, CS2b, 8 flights each): J = 60600 at factor 1,
+# runs/controller_airbrake/tune_c2.py, PROVISIONAL: one full petal stroke costs as much as 10 m of apogee error.
+# Factor 16 from runs/controller_airbrake/tune_c2.py (CS1, CS2a, CS2b, 8 flights each): J = 60600 at factor 1,
 # 2354 at 8, 2260 at 16, 2287 at 32; k_d within -0.5..0.5 s changes little.
 k_p_factor = 16.0
 k_d_factor = 0.0            # s

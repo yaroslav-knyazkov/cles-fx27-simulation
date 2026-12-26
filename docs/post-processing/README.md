@@ -6,11 +6,11 @@ Prototypes that later move into rocket-physics as add-ins. The plan is in
 | Plan step | Run | State |
 |---|---|---|
 | 1. Apogee sensitivity | in the library: `plot_sensitivity(study)` | in main |
-| 2. Component drag | `python -m runs.component_drag cs1` | built, QA accepted |
-| 3. CFD curves | `python -m runs.cfd_curves cs1` | built, QA defects fixed; no real CFD data yet |
-| 4. Design search | `python -m runs.design_search cs1` | built, QA defects fixed; mass held constant |
-| 5. Structural loads | `python -m runs.loads cs1 --structure example` | built, equal to the MATLAB script, QA defects fixed |
-| 6. Fin sizing | `python -m runs.fin_sizing cs1` | built, QA defects fixed; example masses; flutter formula not checked against its source |
+| 2. Component drag | `python -m runs.post_processing.component_drag cs1` | built, QA accepted |
+| 3. CFD curves | `python -m runs.post_processing.cfd_curves cs1` | built, QA defects fixed; no real CFD data yet |
+| 4. Design search | `python -m runs.post_processing.design_search cs1` | built, QA defects fixed; mass held constant |
+| 5. Structural loads | `python -m runs.post_processing.loads cs1 --structure example` | built, equal to the MATLAB script, QA defects fixed |
+| 6. Fin sizing | `python -m runs.post_processing.fin_sizing cs1` | built, QA defects fixed; example masses; flutter formula not checked against its source |
 
 The fixes made after the QA reports are covered by tests, but QA has not checked them again.
 
