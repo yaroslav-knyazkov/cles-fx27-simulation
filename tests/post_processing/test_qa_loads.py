@@ -1,4 +1,7 @@
-"""QA checks of the internal loads. The strict xfail tests are open defects; remove the mark with the fix."""
+"""QA checks of the internal loads.
+
+The strict xfail tests are open defects; remove the mark with the fix.
+"""
 
 import copy
 
@@ -137,7 +140,7 @@ def test_a_latch_with_an_allowable_gets_a_margin(build):
 
 
 def test_the_assumptions_print_when_every_sample_is_capped(build, flown):
-    from runs.post_processing.loads import print_assumptions
+    from utils.post_processing.load_report import print_assumptions
 
     structure = build()
     history, flight = flown
@@ -145,4 +148,4 @@ def test_the_assumptions_print_when_every_sample_is_capped(build, flown):
     everything = load_sweep.Flight(
         **(vars(flight) | {"capped": capped, "alpha_uncapped_deg": np.where(capped, 40.0, 0.0)})
     )
-    print_assumptions(structure, everything, None, 100.0)
+    print_assumptions(structure, everything, 100.0)

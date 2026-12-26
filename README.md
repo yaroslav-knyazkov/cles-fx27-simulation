@@ -19,10 +19,21 @@ Run everything from this folder, for example:
 |---|---|
 | `config/` | What you edit: every rocket, motor, site, weather, air brake and controller |
 | `data/` | Thrust curves and CFD aerodynamics |
-| `runs/` | The simulations, one file each |
-| `common/` | Code the runs share |
+| `runs/uncontrolled/` | Flight without a brake, ideal mass, ideal drag, EuRoC motor sweep |
+| `runs/controller_airbrake/` | Brake area, controller, tuning of C2 |
+| `runs/post_processing/` | Component drag, CFD curves, design search, fins, loads, point mass against 2D |
+| `utils/` | The code behind the runs, see below |
 | `tests/` | `.venv/Scripts/python -m pytest` |
 | `output/` | Results. Not in git, everything in it can be made again |
+
+A run shows only the steps of its algorithm. The rest is in `utils/`:
+
+| Folder | What is in it |
+|---|---|
+| `utils/case/` | Turns the files of `config/` into a rocket to fly: drag, lift, CG and inertia, uncertainties, target |
+| `utils/flight/` | Flying: Monte Carlo, 2D, coast to apogee, when the brake may open, parallel workers |
+| `utils/output/` | Result folders, CSV files, plots, command line options |
+| `utils/uncontrolled/`, `utils/controller_airbrake/`, `utils/post_processing/` | The code of one group of runs. In the last one the first word of a file says which run: `fin_`, `load_`, `cfd_`, `design_` |
 
 ## Rockets (`config/cases/`)
 

@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 from rocket_physics import api
 
-from utils.flight import monte_carlo
-from utils.uncontrolled import idealize
 from utils.case.load_case import airframe_mass, load_case
 from utils.case.uncertainty import add_uncertainties
-from runs.uncontrolled.motor_sweep import sweep_scenario
+from utils.flight import monte_carlo
+from utils.uncontrolled import idealize
+from utils.uncontrolled.sweep import sweep_scenario
 
 MASS = airframe_mass("cs1")
 

@@ -15,7 +15,7 @@ import pytest
 from utils.post_processing import load_forces, load_sweep, loads
 from utils.post_processing.load_forces import FlightState
 
-REFERENCE = Path(__file__).parent / "reference" / "loads_matlab.csv"
+REFERENCE = Path(__file__).parents[1] / "reference" / "loads_matlab.csv"
 
 
 @pytest.fixture(scope="module")
@@ -395,14 +395,14 @@ def test_parachute_q_comes_from_the_air_of_the_flight(structure, flown_cs1):
 
 
 def test_mach_above_the_model_range_is_reported(structure, flown_cs1, capsys):
-    from runs.post_processing.loads import print_assumptions
+    from utils.post_processing.load_report import print_assumptions
 
     flight = load_sweep.flight_states(*flown_cs1, gust=10.0)
     fast = [
         dataclasses.replace(s, mach=0.9) if 1.0 <= t <= 2.0 else s
         for s, t in zip(flight.states, flight.t, strict=True)
     ]
-    print_assumptions(structure, dataclasses.replace(flight, states=fast), None, 10.0)
+    print_assumptions(structure, dataclasses.replace(flight, states=fast), 10.0)
 
     assert "WARNING: Mach above 0.8" in capsys.readouterr().out
 

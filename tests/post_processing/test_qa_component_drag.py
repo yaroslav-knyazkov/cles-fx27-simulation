@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 from rocket_physics import api
 
-from utils.flight import monte_carlo
-from utils.post_processing import component_drag
 from utils.case.load_case import airframe_mass, load_case
 from utils.case.uncertainty import add_uncertainties
-from runs.post_processing.component_drag import percentiles
+from utils.flight import monte_carlo
+from utils.post_processing import component_drag
+from utils.post_processing.component_drag_report import percentiles
 
 CASES = ["cs1", "cs2a", "cs2b"]
 

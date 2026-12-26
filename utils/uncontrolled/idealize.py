@@ -13,7 +13,10 @@ import copy
 import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
+from utils.case import load_case
 from utils.flight import monte_carlo
+from utils.flight.parallel import WORKERS
+from utils.uncontrolled import ideal_report
 
 # kind -> (smallest step of the answer, what it is)
 TOLERANCE = {"mass": 0.005, "drag": 0.001}  # kg, factor
@@ -79,7 +82,7 @@ def solve(
     kind: str,
     ceiling: float,
     samples: int,
-    workers: int = monte_carlo.WORKERS,
+    workers: int = WORKERS,
     max_step: float = monte_carlo.MC_MAX_STEP,
     percentile: float = 100.0,
 ) -> dict:
@@ -131,3 +134,29 @@ def seed_shift(solution: dict, ceiling: float, seed: int) -> float:
         other = 1.02 * ideal
     slope = (limit(evaluate(other)) - limit(evaluate(ideal))) / (other - ideal)
     return float(-(limit(evaluate(ideal, seed)) - ceiling) / slope)
+
+
+def answer(
+    case: str, kind: str, scenario: dict, ceiling: float, percentile: float, samples: int
+) -> dict:
+    """The result row: the ideal value, what it means, and the apogees before and after."""
+    mass = load_case.airframe_mass(case)
+    try:
+        solution = solve(scenario, mass, kind, ceiling, samples, percentile=percentile)
+    except Unreachable as problem:
+        name = ideal_report.WORDS[kind][0]
+        raise SystemExit(
+            f"{case}: the {ceiling:.0f} m limit cannot be reached by {name}: {problem}"
+        ) from None
+    before, after = solution["before"], solution["after"]
+    too_high = bool(np.percentile(before, percentile) > ceiling)
+    return {
+        **ideal_report.base_row(case, kind, solution["current"], solution["ideal"], too_high),
+        "shift_with_other_seed": seed_shift(solution, ceiling, scenario["seed"] + 1),
+        "ceiling_m": ceiling,
+        "percentile": percentile,
+        "samples": samples,
+        "seed": scenario["seed"],
+        **{f"before_{k}_m": v for k, v in monte_carlo.apogee_statistics(before).items()},
+        **{f"after_{k}_m": v for k, v in monte_carlo.apogee_statistics(after).items()},
+    }

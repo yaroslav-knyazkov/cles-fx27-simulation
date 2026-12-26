@@ -1,4 +1,4 @@
-"""Where results go, and how they are written."""
+"""Where results go, and how they are written, read and printed."""
 
 import csv
 from pathlib import Path
@@ -27,3 +27,42 @@ def write_table(path: Path, rows: list[dict]) -> None:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_failures(folder: Path, failures: list[tuple[int, str]]) -> None:
+    """failed.csv with (sample, reason), or no such file if every sample flew."""
+    path = folder / "failed.csv"
+    path.unlink(missing_ok=True)
+    if failures:
+        write_table(path, [{"sample": index, "reason": reason} for index, reason in failures])
+
+
+def with_conditions(rows: list[dict], conditions: str) -> list[dict]:
+    """The rows of a table, each saying what the result rests on."""
+    return [{**row, "conditions": conditions} for row in rows]
+
+
+def columns_with_conditions(columns: dict, conditions: str) -> dict:
+    """The same for columns."""
+    size = len(next(iter(columns.values())))
+    return {**columns, "conditions": [conditions] * size}
+
+
+def read_table(path: Path) -> list[dict]:
+    """The rows of a CSV file, all values as text."""
+    with path.open(newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def print_values(values: dict, width: int = 28) -> None:
+    """One line per value."""
+    for name, value in values.items():
+        text = f"{value:.3f}" if isinstance(value, float) else value
+        print(f"{name:{width}s} {text}")
+
+
+def print_table(rows: list[dict]) -> None:
+    """The rows under their names, right-aligned."""
+    print("  ".join(rows[0]))
+    for row in rows:
+        print("  ".join(f"{value!s:>{len(key)}}" for key, value in row.items()))

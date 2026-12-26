@@ -4,17 +4,14 @@ Run from the project folder: python -m runs.post_processing.check_drag
 Writes output/check_drag/drag.png.
 """
 
-import matplotlib
+import numpy as np
+from matplotlib.figure import Figure
 
-matplotlib.use("Agg")  # write the file, open no window
+from utils.case.load_case import load_case
+from utils.output.plots import save
+from utils.paths import OUTPUT, ROOT
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-
-from utils.case.load_case import load_case  # noqa: E402
-from utils.paths import OUTPUT  # noqa: E402
-
-REFERENCE = OUTPUT.parent / "tests" / "reference"
+REFERENCE = ROOT / "tests" / "reference"
 # rocket -> OpenRocket export (columns mach,cd, no header)
 EXPORTS = {
     "cs1": "pro54-transition-drag.csv",
@@ -24,7 +21,8 @@ EXPORTS = {
 
 
 def main() -> None:
-    figure, axes = plt.subplots(1, 3, figsize=(15, 4), sharey=True)
+    figure = Figure(figsize=(15, 4))
+    axes = figure.subplots(1, 3, sharey=True)
     for axis, (name, file) in zip(axes, EXPORTS.items(), strict=True):
         table = load_case(name)["rocket"]["aero"]["params"]
         mach, cd = np.loadtxt(REFERENCE / file, delimiter=",", unpack=True)
@@ -37,11 +35,10 @@ def main() -> None:
         axis.grid(True)
     axes[0].set_ylabel("drag coefficient")
     axes[0].legend()
-    figure.tight_layout()
 
     folder = OUTPUT / "check_drag"
     folder.mkdir(parents=True, exist_ok=True)
-    figure.savefig(folder / "drag.png", dpi=120)
+    save(figure, folder / "drag.png")
     print(f"wrote {folder / 'drag.png'}")
 
 

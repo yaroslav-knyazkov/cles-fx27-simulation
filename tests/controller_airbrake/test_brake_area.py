@@ -4,16 +4,22 @@ import numpy as np
 import pytest
 
 from utils.case import target
+from utils.case.load_case import load_case, read_toml
+from utils.controller_airbrake import sizing
+from utils.flight import opening
 from utils.flight.coast import Coast
-from utils.case.load_case import load_case
-from runs.controller_airbrake import brake_area
 
 STATE = (400.0, 20.0, 220.0)  # about CS1 at burnout: height, horizontal speed, speed up
+C_B = read_toml("airbrakes", "v1")["drag_coefficient"]
 
 
 @pytest.fixture(scope="module")
 def coast():
     return Coast(load_case("cs1"))
+
+
+def drag_model(name, coast):
+    return sizing.DragModel(name, coast, mach_0=0.65, c_b=C_B)
 
 
 def write_summary(folder, mean):
@@ -40,9 +46,9 @@ def test_fixed_target():
     assert target.target_from_rule(rule, mean=None, ceiling=None) == 3000.0
 
 
-@pytest.mark.parametrize("model", brake_area.MODELS)
+@pytest.mark.parametrize("model", sizing.MODELS)
 def test_required_size_reaches_the_target(coast, model):
-    drag = brake_area.DragModel(model, coast, mach_0=0.65)
+    drag = drag_model(model, coast)
     goal = drag.apogee(STATE, drag.closed) - 150.0
     scale = drag.required_scale(STATE, goal)
     assert scale > drag.closed
@@ -51,17 +57,17 @@ def test_required_size_reaches_the_target(coast, model):
 
 
 def test_no_brake_needed_and_unreachable(coast):
-    drag = brake_area.DragModel("split", coast, mach_0=0.65)
+    drag = drag_model("split", coast)
     assert drag.required_scale(STATE, 1e5) == 0.0
     assert np.isnan(drag.required_scale(STATE, STATE[0] + 1.0))
 
 
 def test_area_conversion(coast):
-    split = brake_area.DragModel("split", coast, mach_0=0.65)
+    split = drag_model("split", coast)
     # Split: c_req = K c_b, so A_b = K A.
     c_req = split.extra_cd(0.1, STATE)
-    assert brake_area.area_cm2(c_req, 0.005) == pytest.approx(0.1 * 0.005 * 1e4)
-    coupled = brake_area.DragModel("coupled", coast, mach_0=0.65)
+    assert sizing.area_cm2(c_req, 0.005, C_B) == pytest.approx(0.1 * 0.005 * 1e4)
+    coupled = drag_model("coupled", coast)
     mach = coast.mach(*STATE)
     assert coupled.extra_cd(1.5, STATE) == pytest.approx(0.5 * coast.body(mach))
 
@@ -69,14 +75,16 @@ def test_area_conversion(coast):
 def test_latest_opening_time_is_interpolated():
     t = np.array([2.0, 3.0, 4.0])
     areas = np.array([5.0, 10.0, 20.0])
-    assert brake_area.latest_opening(t, areas, 15.0) == pytest.approx(3.5)
-    assert brake_area.latest_opening(t, areas, 30.0) == 4.0
-    assert np.isnan(brake_area.latest_opening(t, areas, 4.0))
+    assert sizing.latest_opening(t, areas, 15.0) == pytest.approx(3.5)
+    assert sizing.latest_opening(t, areas, 30.0) == 4.0
+    assert np.isnan(sizing.latest_opening(t, areas, 4.0))
 
 
 def test_earliest_moment():
     states = {"t": np.array([0.0, 2.0, 5.0, 9.0]), "h": np.array([0.0, 300.0, 1600.0, 2500.0])}
-    assert brake_area.first_allowed(states, 2.0, {"earliest": "burnout"}) == 1
-    assert brake_area.first_allowed(states, 2.0, {"min_height": 1500.0}) == 2
-    assert brake_area.first_allowed(states, 2.0, {"min_height": 100.0}) == 1
-    assert brake_area.first_allowed(states, 2.0, {"min_height": 9000.0}) is None
+    assert opening.first_allowed(states, 2.0, {"earliest": "burnout"}) == 1
+    assert opening.first_allowed(states, 2.0, {"min_height": 1500.0}) == 2
+    assert opening.first_allowed(states, 2.0, {"min_height": 100.0}) == 1
+    assert opening.first_allowed(states, 2.0, {"min_height": 9000.0}) is None
+    with pytest.raises(ValueError, match="never reaches"):
+        opening.nominal_opening(states, 2.0, {"min_height": 9000.0})

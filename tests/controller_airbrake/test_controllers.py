@@ -6,12 +6,13 @@ import math
 import pytest
 from rocket_physics.estimation.vertical import VerticalEstimate
 
+from utils.case.load_case import load_case
+from utils.controller_airbrake import closed_loop as run
 from utils.controller_airbrake import controllers
 from utils.flight.coast import Coast
-from utils.case.load_case import load_case
-from runs.controller_airbrake import controller as run
 
 STATE = (500.0, 25.0, 230.0)  # about CS1 at burnout: height, horizontal speed, speed up
+NOMINAL_TOLERANCE = 2.0  # m, how close a nominal flight with ideal sensors must end
 CASE = "cs1"
 TARGET = 2350.0  # m, about 200 m below the nominal uncontrolled apogee
 
@@ -129,7 +130,7 @@ def setup():
 @pytest.mark.parametrize("law", ["C1", "C2", "C3"])
 def test_nominal_flight_with_ideal_sensors_ends_at_the_target(law):
     flight = run.fly(setup(), law, setup()["scenario"])
-    assert flight["apogee_m"] == pytest.approx(TARGET, abs=run.NOMINAL_TOLERANCE[law])
+    assert flight["apogee_m"] == pytest.approx(TARGET, abs=NOMINAL_TOLERANCE)
     assert flight["petal_movement"] > 0.0
 
 

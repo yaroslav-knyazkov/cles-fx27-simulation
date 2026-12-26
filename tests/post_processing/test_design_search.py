@@ -156,8 +156,8 @@ def test_more_mass_lowers_the_apogee(cs1):
 
 
 def test_every_variable_not_searched_is_listed_with_a_reason():
-    bounds = {n: (0.0, 1.0) for n in ("tail_length", "nose_length", "fin_thickness", "fin_semispan")}
     gains = {"tail_length": 0.5, "nose_length": 30.0, "fin_thickness": 7.0, "fin_semispan": 20.0}
+    bounds = {name: (0.0, 1.0) for name in gains}
     searched, left_out = design_search.select_variables(
         bounds, list(bounds), gains, outside=[], min_gain=2.0, max_variables=2
     )

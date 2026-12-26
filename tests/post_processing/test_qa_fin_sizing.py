@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 from rocket_physics.config.geometry import VehicleGeometry
 
-from utils.post_processing import fin_mass, fin_sizing
 from utils.case.load_case import load_case
 from utils.paths import ROOT
+from utils.post_processing import fin_cfd, fin_flight, fin_mass, fin_models, fin_settings
 
-SETTINGS = fin_sizing.load_settings()
+SETTINGS = fin_settings.load_settings()
 DENSITY = SETTINGS["material"]["density"]
 CFD_FILE = ROOT / "data" / "aerodynamics" / "fin_cfd_cs1_present_SYNTHETIC.csv"
 
@@ -71,9 +71,8 @@ def test_normal_force_at_mach_zero_is_barrowman(case):
     station += (cr + ct - cr * ct / (cr + ct)) / 6
     terms.append((cn, station))
     total = sum(a for a, _ in terms)
-    got = fin_sizing.total_normal(
-        *fin_sizing.lift(VehicleGeometry.model_validate(g), np.array([0.0]))
-    )
+    slope, x = fin_models.lift(VehicleGeometry.model_validate(g), np.array([0.0]))
+    got = fin_models.total_normal(slope, x)
     assert got[0][0] == pytest.approx(total, rel=1e-3)
     assert got[1][0] == pytest.approx(sum(a * b for a, b in terms) / total, rel=1e-3)
 
@@ -85,12 +84,12 @@ def test_flutter_speed_is_naca_tn_4197_with_its_constant():
     psi = 6894.757
     denominator = 39.3 * psi * aspect**3 / ((t / cr) ** 3 * (aspect + 2)) * (ct / cr + 1) / 2
     expected = a * math.sqrt(g / (denominator * p / 101325.0))
-    assert fin_sizing.flutter_speed(a, p, g, s, cr, ct, t) == pytest.approx(expected, rel=2e-3)
+    assert fin_models.flutter_speed(a, p, g, s, cr, ct, t) == pytest.approx(expected, rel=2e-3)
 
 
 def test_reported_damping_is_c_over_2_sqrt_k_and_the_test_aid_is_the_short_period_root():
     design = fin_mass.load_mass_model("cs1", DENSITY).apply(load_case("cs1", model="point"))
-    found = fin_sizing.analyse(design, SETTINGS)
+    found = fin_flight.analyse(design, SETTINGS)
     s = found.series
     k, z = s["k"][0], s["z"][0]
     omega, zeta = found.linear_at(s["t_s"][0], found.values["c_mq_rail"])
@@ -107,8 +106,8 @@ def test_grid_verdicts_follow_the_written_columns(case):
         pytest.skip("run runs.post_processing.fin_sizing first")
     with path.open() as file:
         for row in csv.DictReader(file):
-            values = {k: float(row[k]) for _, k, _, _ in fin_sizing.CHECKS if k in row}
-            assert fin_sizing.acceptance(values, SETTINGS["criterion"]) == row["failed"].split()
+            values = {k: float(row[k]) for _, k, _, _ in fin_settings.CHECKS if k in row}
+            assert fin_settings.acceptance(values, SETTINGS["criterion"]) == row["failed"].split()
 
 
 @pytest.mark.parametrize(
@@ -127,7 +126,7 @@ def test_bad_cfd_file_is_refused(tmp_path, old, new):
     path = tmp_path / "bad.csv"
     path.write_text(text.replace(old, new), encoding="utf-8")
     with pytest.raises(ValueError):
-        fin_sizing.read_cfd_fin(path, "cs1")
+        fin_cfd.read_cfd_fin(path, "cs1")
 
 
 @pytest.mark.parametrize(
@@ -150,9 +149,9 @@ def test_bad_mass_input_is_refused(spec):
     [("shear_modulus = 5.0e9", "shear_modulus = -5.0e9"), ("step = 0.01", "step = 0.0")],
 )
 def test_bad_settings_are_refused(tmp_path, old, new):
-    text = fin_sizing.SETTINGS_FILE.read_text(encoding="utf-8")
+    text = fin_settings.SETTINGS_FILE.read_text(encoding="utf-8")
     assert old in text
     path = tmp_path / "fins.toml"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
     with pytest.raises(ValueError):
-        fin_sizing.load_settings(path)
+        fin_settings.load_settings(path)

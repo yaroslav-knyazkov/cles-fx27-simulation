@@ -9,12 +9,12 @@ import pytest
 from rocket_physics import api
 from rocket_physics.config.geometry import VehicleGeometry
 
-from utils.flight import monte_carlo
-from utils.post_processing import component_drag
+from runs.post_processing import component_drag as component_drag_run
 from utils.case.aerodynamics import MACH, openrocket_cx
 from utils.case.load_case import airframe_mass, load_case
 from utils.case.uncertainty import add_uncertainties
-from runs.post_processing import component_drag as component_drag_run
+from utils.flight import monte_carlo
+from utils.post_processing import component_drag, component_drag_report
 
 CASES = ["cs1", "cs2a", "cs2b"]
 
@@ -160,10 +160,12 @@ def test_an_open_air_brake_is_its_own_part(monkeypatch):
 
 def test_the_ranking_outputs_say_base_drag_is_coasting(monkeypatch, tmp_path):
     rows = [{"part": "base", "gain_minus_10_m": 3.0}]
-    assert "coasting" in component_drag_run.ranking_rows(rows)[0]["note"]
+    assert "coasting" in component_drag_report.ranking_rows(rows)[0]["note"]
     figures = []
-    monkeypatch.setattr(component_drag_run, "save", lambda figure, path: figures.append(figure))
-    component_drag_run.plot_ranking(tmp_path / "ranking.png", rows, "title")
+    monkeypatch.setattr(
+        component_drag_report, "save", lambda figure, *args: figures.append(figure)
+    )
+    component_drag_report.plot_ranking(tmp_path / "ranking.png", rows, "title")
     assert "coasting" in figures[0].axes[0].get_xlabel()
 
 

@@ -1,35 +1,37 @@
-"""Ideal mass and ideal drag in 2D (runs/uncontrolled/ideal_mass.py and runs/uncontrolled/ideal_drag.py with --model planar).
+"""Ideal mass and ideal drag in 2D (runs/uncontrolled/ideal_*.py with --model planar).
 
 A 2D flight takes seconds, so this flies only the samples that can decide the answer: the highest
 TOP_SHARE of the uncontrolled study. The value found is then checked with twice as many.
 
 Needs, for the same case:
     python -m runs.uncontrolled.flight <case> --model planar       the apogee of every sample
-    python -m runs.ideal_<mass|drag> <case> [--percentile]  the point-mass answer, the first guess
+    python -m runs.uncontrolled.ideal_<mass|drag> <case> [--percentile]
+                                                    the point-mass answer, the first guess
 How much the answer moves with another seed is not repeated here: see the point-mass result.
 """
 
-import csv
 import math
+from pathlib import Path
 
 import numpy as np
 
-from utils.flight import monte_carlo
-from utils.uncontrolled.idealize import Unreachable, with_value
 from utils.case.load_case import airframe_mass
-from utils.output.results import run_folder, write_table
+from utils.flight import monte_carlo
+from utils.flight.parallel import FEW_WORKERS
+from utils.output.results import read_table
 from utils.paths import OUTPUT
+from utils.uncontrolled import ideal_report
+from utils.uncontrolled.idealize import Unreachable, with_value
 
 TOP_SHARE = 0.08
 CLOSE = 1.0  # m, the search stops this close to the limit
 CHECK = 5.0  # m, allowed difference in the check with twice as many flights
 
 
-def read_column(path, name: str) -> list[float]:
+def read_column(path: Path, name: str) -> list[float]:
     if not path.is_file():
-        raise SystemExit(f"{path} is missing: see utils/uncontrolled/ideal_planar.py for what to run first")
-    with path.open(newline="") as file:
-        return [float(row[name]) for row in csv.DictReader(file)]
+        raise SystemExit(f"{path} is missing: utils/uncontrolled/ideal_planar.py says what to run")
+    return [float(row[name]) for row in read_table(path)]
 
 
 def solve(
@@ -40,7 +42,7 @@ def solve(
     known: np.ndarray,
     guess: float,
     percentile: float,
-    workers: int = monte_carlo.PLANAR_WORKERS,
+    workers: int = FEW_WORKERS,
 ) -> dict:
     """The value of `kind` that puts the percentile of the apogees on the ceiling.
 
@@ -80,31 +82,16 @@ def solve(
     return {"current": current, "ideal": value, "at_current": at_current, "at_ideal": at_ideal}
 
 
-def report(
-    case: str, kind: str, words: tuple, scenario: dict, ceiling: float, percentile: float
-) -> None:
-    """Solve, print and write output/<case>/planar/ideal_<kind>/."""
-    suffix = "" if percentile == 100 else f"_p{percentile:g}"
+def answer(case: str, kind: str, scenario: dict, ceiling: float, percentile: float) -> dict:
+    """The result row: the ideal value, what it means, and the apogee limit before and after."""
     samples = OUTPUT / case / "planar" / "uncontrolled" / "samples.csv"
     known = np.array(read_column(samples, "apogee_agl_m"))
-    answer = OUTPUT / case / "point" / f"ideal_{kind}" / f"result{suffix}.csv"
-    guess = read_column(answer, "ideal")[0]
+    point = OUTPUT / case / "point" / f"ideal_{kind}" / ideal_report.file_name(percentile)
+    guess = read_column(point, "ideal")[0]
     solution = solve(scenario, airframe_mass(case), kind, ceiling, known, guess, percentile)
-
-    current, ideal = solution["current"], solution["ideal"]
-    name, unit, more, less = words
-    if solution["at_current"] > ceiling:
-        meaning = f"REQUIRED: the rocket must be at least this much {more}"
-    else:
-        meaning = f"NOT a requirement: it is below the limit, it could be this much {less}"
-    row = {
-        "case": case,
-        "quantity": name,
-        "current": current,
-        "ideal": ideal,
-        "change": ideal - current,
-        "change_percent": 100 * (ideal / current - 1),
-        "meaning": meaning,
+    too_high = solution["at_current"] > ceiling
+    return {
+        **ideal_report.base_row(case, kind, solution["current"], solution["ideal"], too_high),
         "ideal_point_mass": guess,
         "ceiling_m": ceiling,
         "percentile": percentile,
@@ -113,7 +100,3 @@ def report(
         "apogee_at_ideal_m": solution["at_ideal"],
         "seed": scenario["seed"],
     }
-    folder = run_folder(case, "planar", f"ideal_{kind}")
-    write_table(folder / f"result{suffix}.csv", [row])
-    print(f"{case}, 2D: {name} {current:.3f} -> {ideal:.3f} {unit}. {meaning}")
-    print(f"wrote {folder}")

@@ -8,11 +8,10 @@ from matplotlib.figure import Figure
 from rocket_physics import api
 from rocket_physics.config.geometry import VehicleGeometry
 
-from utils.flight import monte_carlo
-from utils.post_processing import cfd_curves
 from utils.case.aerodynamics import openrocket_cx, read_cfd
 from utils.case.load_case import load_case
-from runs.post_processing import cfd_curves as runner
+from utils.flight import monte_carlo
+from utils.post_processing import cfd_curves, cfd_report, cfd_study
 
 POINTS = np.array([0.3, 0.6, 0.9])
 GRID = np.linspace(0.05, 1.5, 146)
@@ -289,6 +288,18 @@ def test_mach_sets_are_ranked_by_the_worst_apogee_error_over_truths_and_cases():
     assert first["worst_m"] == pytest.approx(max(slow))
 
 
+def studied_cs1(folder):
+    scenario = load_case("cs1")
+    geometry = VehicleGeometry.model_validate(scenario["rocket"]["geometry"])
+    return cfd_study.Studied(
+        "cs1",
+        folder,
+        scenario,
+        lambda mach: openrocket_cx(geometry, np.asarray(mach, dtype=float)),
+        ceiling=3000.0,
+    )
+
+
 def test_every_output_of_a_file_run_states_its_conditions(tmp_path, monkeypatch):
     figures = []
     original = Figure.savefig
@@ -298,7 +309,7 @@ def test_every_output_of_a_file_run_states_its_conditions(tmp_path, monkeypatch)
         original(figure, *args, **kwargs)
 
     monkeypatch.setattr(Figure, "savefig", keep)
-    runner.from_file(cfd_curves.EXAMPLE_FILE, tmp_path, load_case("cs1"), 3000.0)
+    cfd_report.curves_from_file(cfd_curves.EXAMPLE_FILE, studied_cs1(tmp_path))
     files = sorted(tmp_path.glob("*.csv"))
     assert {f.name for f in files} == {"curves.csv", "cfd_mach_cx.csv", "flight.csv"}
     for file in files:
@@ -318,19 +329,13 @@ def test_every_output_of_the_study_states_its_conditions(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Figure, "savefig", keep)
     nodes = np.arange(0.0, 1.01, 0.1)
-    monkeypatch.setattr(
-        cfd_curves,
-        "apogee_sensitivity",
-        lambda s: cfd_curves.Sensitivity(nodes, np.full(nodes.shape, -10.0)),
-    )
-    monkeypatch.setattr(runner, "CANDIDATES", np.array([0.3, 0.5, 0.6, 0.75, 0.85, 0.9]))
-    monkeypatch.setattr(runner, "validate", lambda *args: {"gentle": 1.0})
-    scenario = load_case("cs1")
-    geometry = VehicleGeometry.model_validate(scenario["rocket"]["geometry"])
-    theory = lambda m: openrocket_cx(geometry, np.asarray(m, dtype=float))  # noqa: E731
-    studied = {"cs1": (tmp_path, scenario, theory, 3000.0)}
-    sensitivity = runner.study("cs1", *studied["cs1"])
-    runner.choose({"cs1": sensitivity}, studied)
+    sensitivity = cfd_curves.Sensitivity(nodes, np.full(nodes.shape, -10.0))
+    monkeypatch.setattr(cfd_study, "CANDIDATES", np.array([0.3, 0.5, 0.6, 0.75, 0.85, 0.9]))
+    monkeypatch.setattr(cfd_study, "flown_errors", lambda *args: {"gentle": 1.0})
+    studied = studied_cs1(tmp_path)
+    methods = cfd_study.compare_methods(studied, sensitivity)
+    cfd_report.write_methods(studied, methods, sensitivity)
+    cfd_report.write_choice(cfd_study.MachChoice([studied], {"cs1": sensitivity}))
     files = sorted(tmp_path.glob("*.csv"))
     assert {f.name for f in files} >= {"methods.csv", "mach_choice.csv", "mach_choice_flown.csv"}
     for file in files:

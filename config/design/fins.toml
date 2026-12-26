@@ -1,7 +1,7 @@
 # Fin sizing (python -m runs.post_processing.fin_sizing <case>). SI units, angles in degrees.
 # All limits are OUR CHOICE for the prototype: none comes from a competition rule.
 
-[criterion]                       # acceptance check: utils/post_processing/fin_sizing.py, acceptance()
+[criterion]                       # acceptance check: utils/post_processing/fin_settings.py, acceptance()
 min_static_margin_cal = 1.5       # calibres at zero incidence, smallest from rail exit to apogee
 max_static_margin_cal = 6.0       # calibres at zero incidence, largest from rail exit to apogee
 incidence_deg = 5.0               # angle of attack of the second margin (with body lift)

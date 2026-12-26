@@ -16,7 +16,15 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from utils.case.load_case import read_toml
-from utils.post_processing.loads import FREE, PointLoads, Solution, Support, combine, point_loads, solve_case
+from utils.post_processing.loads import (
+    FREE,
+    PointLoads,
+    Solution,
+    Support,
+    combine,
+    point_loads,
+    solve_case,
+)
 
 
 @dataclass(frozen=True)

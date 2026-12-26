@@ -1,6 +1,6 @@
 # SYNTHETIC - NOT CFD DATA. The build-up of the cs1 present fin times invented factors
 # (slope x 0.93, CP 30 mm forward, cx x 1.05), to show the format of a fin CFD file.
-# Use: python -m runs.fin_sizing cs1 --cfd data/aerodynamics/fin_cfd_cs1_present_SYNTHETIC.csv
+# Use: python -m runs.post_processing.fin_sizing cs1 --cfd data/aerodynamics/fin_cfd_cs1_present_SYNTHETIC.csv
 # The values are for the WHOLE rocket with this fin, at zero angle of attack.
 # rocket = cs1
 # fin = present

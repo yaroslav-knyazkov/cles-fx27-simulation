@@ -7,12 +7,14 @@ How a change is applied:
 - the fins keep the place of their trailing edge on the motor tube (they move with the nose);
 - the tail cone is added behind the motor tube: its length changes the rocket's length;
 - the centre of mass moves back with a longer nose and is otherwise unchanged;
-- a CFD correction (utils/post_processing/cfd_curves.py) fitted on the present shape is applied unchanged.
+- a CFD correction (utils/post_processing/cfd_curves.py) fitted on the present shape is applied
+  unchanged.
 
-LIMITS. Those of the drag build-up (utils/case/aerodynamics.py, utils/post_processing/component_drag.py): no
-interference between parts, no flow separation, coasting base drag during the burn, zero angle of
-attack. An optimum of the build-up is not an optimum of the rocket. Static margin from the
-library's subsonic normal-force build-up. FIN FLUTTER IS NOT CHECKED.
+LIMITS. Those of the drag build-up (utils/case/aerodynamics.py and
+utils/post_processing/component_drag.py): no interference between parts, no flow separation,
+coasting base drag during the burn, zero angle of attack. An optimum of the build-up is not an
+optimum of the rocket. Static margin from the library's subsonic normal-force build-up. FIN
+FLUTTER IS NOT CHECKED.
 """
 
 import copy

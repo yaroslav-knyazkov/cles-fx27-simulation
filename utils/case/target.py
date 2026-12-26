@@ -8,9 +8,8 @@ CS2b would get 0.9 x 3350 = 3015 m, above the 3000 m ceiling; capped it is 2700 
 in the report's introduction.
 """
 
-import csv
-
 from utils.case.load_case import get, read_toml
+from utils.output.results import read_table
 from utils.paths import OUTPUT
 
 
@@ -21,8 +20,7 @@ def mean_uncontrolled_apogee(case_name: str, model: str) -> float:
         raise FileNotFoundError(
             f"{path} is missing: run `python -m runs.uncontrolled.flight {case_name}` first"
         )
-    with path.open(newline="") as file:
-        return float(next(csv.DictReader(file))["mean_m"])
+    return float(read_table(path)[0]["mean_m"])
 
 
 def target_from_rule(rule: dict, mean: float | None, ceiling: float | None) -> float:

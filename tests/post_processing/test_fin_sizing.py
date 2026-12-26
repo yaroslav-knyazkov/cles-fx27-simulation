@@ -7,11 +7,19 @@ import numpy as np
 import pytest
 from rocket_physics.config.geometry import VehicleGeometry
 
-from utils.post_processing import design_search, fin_mass, fin_sizing
 from utils.case.load_case import load_case, read_toml
-from runs.post_processing import fin_sizing as run
+from utils.post_processing import (
+    design_search,
+    fin_cfd,
+    fin_flight,
+    fin_mass,
+    fin_models,
+    fin_report,
+    fin_search,
+    fin_settings,
+)
 
-SETTINGS = fin_sizing.load_settings()
+SETTINGS = fin_settings.load_settings()
 LIMITS = SETTINGS["criterion"]
 DENSITY = SETTINGS["material"]["density"]
 
@@ -32,7 +40,7 @@ def values_of(scenario, **change):
 
 
 def built(scenario, model, **change):
-    return fin_sizing.design_scenario(scenario, model, values_of(scenario, **change))
+    return fin_models.design_scenario(scenario, model, values_of(scenario, **change))
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +50,7 @@ def present(cs1, model):
 
 @pytest.fixture(scope="module")
 def analysed(present):
-    return fin_sizing.analyse(present, SETTINGS)
+    return fin_flight.analyse(present, SETTINGS)
 
 
 # -- mass ----------------------------------------------------------------------------------------
@@ -148,9 +156,9 @@ GOOD = {
 
 
 def test_a_good_design_fails_nothing():
-    assert fin_sizing.acceptance(GOOD, LIMITS) == []
+    assert fin_settings.acceptance(GOOD, LIMITS) == []
     without_flight = {k: v for k, v in GOOD.items() if k != "alpha_max_deg"}
-    assert fin_sizing.acceptance(without_flight, LIMITS) == []
+    assert fin_settings.acceptance(without_flight, LIMITS) == []
 
 
 @pytest.mark.parametrize(
@@ -167,13 +175,13 @@ def test_a_good_design_fails_nothing():
     ],
 )
 def test_each_criterion_fails_on_its_own(key, value, failure):
-    assert fin_sizing.acceptance({**GOOD, key: value}, LIMITS) == [failure]
+    assert fin_settings.acceptance({**GOOD, key: value}, LIMITS) == [failure]
 
 
 def test_pitch_damping_by_hand():
     slope = np.array([[2.0], [10.0]])
     station = np.array([[0.2], [1.5]])
-    found = fin_sizing.pitch_damping(slope, station, np.array([0.9]), 0.08)
+    found = fin_models.pitch_damping(slope, station, np.array([0.9]), 0.08)
     by_hand = -2 * (2.0 * (0.7 / 0.08) ** 2 + 10.0 * (0.6 / 0.08) ** 2)
     assert found[0] == pytest.approx(by_hand)
 
@@ -182,7 +190,7 @@ def test_flutter_speed_by_hand():
     # present fin: AR = s^2 / area = 0.8, taper 1, t/c = 0.025
     denominator = 1.337 * 0.8**3 * 101325 * 2
     numerator = 5.0e9 * (0.8 + 2) * 0.025**3
-    found = fin_sizing.flutter_speed(340.0, 101325.0, 5.0e9, 0.08, 0.1, 0.1, 0.0025)
+    found = fin_models.flutter_speed(340.0, 101325.0, 5.0e9, 0.08, 0.1, 0.1, 0.0025)
     assert found == pytest.approx(340.0 * math.sqrt(numerator / denominator))
 
 
@@ -190,7 +198,7 @@ def test_flutter_speed_by_hand():
 
 
 def test_more_span_gives_more_margin_and_damping(cs1, model, analysed):
-    wider = fin_sizing.analyse(built(cs1, model, fin_semispan=0.10), SETTINGS)
+    wider = fin_flight.analyse(built(cs1, model, fin_semispan=0.10), SETTINGS)
     for key in ("margin_min_cal", "margin_max_cal", "damping_min"):
         assert wider.values[key] > analysed.values[key]
     assert wider.values["flutter_margin"] < analysed.values["flutter_margin"]
@@ -207,9 +215,9 @@ def test_planar_oscillation_follows_the_linear_formula(present):
     """Free oscillation after a wind step, after burnout (slowly changing speed)."""
     settings = copy.deepcopy(SETTINGS)
     settings["wind"] = {**settings["wind"], "speed": 0.0, "gust": 5.0, "gust_height": 500.0}
-    linear = fin_sizing.analyse(present, settings)
+    linear = fin_flight.analyse(present, settings)
     c_mq = -900.0
-    flight = fin_sizing.planar(present, settings, c_mq, max_step=0.005, duration=9.0)
+    flight = fin_flight.planar(present, settings, c_mq, max_step=0.005, duration=9.0)
     t, alpha = flight["t_s"], flight["alpha_deg"]
     after = t > flight["gust_time"] + 0.02
     t, alpha = t[after], alpha[after]
@@ -227,16 +235,16 @@ def test_planar_oscillation_follows_the_linear_formula(present):
 
 
 def test_planar_static_margin_is_that_of_the_linear_analysis(present):
-    flight = fin_sizing.planar(present, SETTINGS, -900.0, max_step=0.01, duration=2.0)
-    expected = fin_sizing.static_margin_of(present, flight["mach"], flight["mass_kg"])
+    flight = fin_flight.planar(present, SETTINGS, -900.0, max_step=0.01, duration=2.0)
+    expected = fin_models.static_margin_of(present, flight["mach"], flight["mass_kg"])
     assert flight["static_margin_cal"] == pytest.approx(expected, abs=0.01)
 
 
 def test_settle_time_ignores_a_late_rise():
     t = np.arange(0.0, 10.0, 0.5)
     alpha = np.where((t < 2.0) | (t > 8.0), 5.0, 1.0)
-    assert fin_sizing.settle_time(t, alpha, 1.0, 2.0) == pytest.approx(1.0)
-    assert math.isnan(fin_sizing.settle_time(t, np.full(t.size, 5.0), 1.0, 2.0))
+    assert fin_flight.settle_time(t, alpha, 1.0, 2.0) == pytest.approx(1.0)
+    assert math.isnan(fin_flight.settle_time(t, np.full(t.size, 5.0), 1.0, 2.0))
 
 
 # -- body lift at incidence ----------------------------------------------------------------------
@@ -259,19 +267,19 @@ def test_body_planform_of_cones_and_tubes_by_hand(cs1):
         parts.append((area, start + length * (fore + 2 * aft) / (3 * (fore + aft))))
         start += length
     total = sum(a for a, _ in parts)
-    area, centroid = fin_sizing.body_planform(shape)
+    area, centroid = fin_models.body_planform(shape)
     assert area == pytest.approx(total)
     assert centroid == pytest.approx(sum(a * x for a, x in parts) / total)
 
 
 def test_margin_at_incidence_by_hand(cs1):
     shape = VehicleGeometry.model_validate(cs1["rocket"]["geometry"])
-    area, x_body = fin_sizing.body_planform(shape)
+    area, x_body = fin_models.body_planform(shape)
     angle = math.radians(5.0)
     linear = 12.0 * angle
     body = 1.1 * area / shape.reference_area * math.sin(angle) ** 2
     x_cp = (linear * 1.2 + body * x_body) / (linear + body)
-    found = fin_sizing.margin_at_incidence(shape, 12.0, 1.2, 0.9, 5.0)
+    found = fin_models.margin_at_incidence(shape, 12.0, 1.2, 0.9, 5.0)
     assert found == pytest.approx((x_cp - 0.9) / shape.reference_diameter)
     assert found < (1.2 - 0.9) / shape.reference_diameter
 
@@ -283,14 +291,14 @@ def test_the_analysis_has_the_margin_at_incidence_and_at_lift_off(present, analy
     assert np.all(series["margin_incidence_cal"] < series["margin_cal"])
     # the number QA estimated by hand for the present cs1 fin at rail exit
     assert values["margin_incidence_rail_cal"] == pytest.approx(2.60, abs=0.05)
-    lift_off = fin_sizing.static_margin_of(
+    lift_off = fin_models.static_margin_of(
         present,
         series["mach"][0],
         present["rocket"]["dry_mass"] + present["motor"]["propellant_mass"],
     )
     assert values["margin_liftoff_cal"] == pytest.approx(np.ravel(lift_off).item(), abs=1e-6)
     assert values["margin_liftoff_cal"] < values["margin_rail_cal"]
-    assert "margin_liftoff_cal" not in [check[1] for check in fin_sizing.CHECKS]
+    assert "margin_liftoff_cal" not in [check[1] for check in fin_settings.CHECKS]
 
 
 # -- damping and window --------------------------------------------------------------------------
@@ -308,10 +316,10 @@ def test_the_damping_ratio_is_that_of_the_pitch_moment_alone(analysed):
 def test_rail_exit_is_always_read_even_below_the_speed_cut_off(present, analysed):
     settings = copy.deepcopy(SETTINGS)
     settings["window"]["speed_cutoff"] = 1000.0
-    found = fin_sizing.analyse(present, settings)
+    found = fin_flight.analyse(present, settings)
     assert found.series["t_s"].tolist() == [found.rail_exit_time]
     assert found.values["margin_rail_cal"] == pytest.approx(analysed.values["margin_rail_cal"])
-    flight = fin_sizing.planar(present, settings, -900.0, max_step=0.01, duration=2.0)
+    flight = fin_flight.planar(present, settings, -900.0, max_step=0.01, duration=2.0)
     assert flight["t_s"].size == 1
     assert flight["t_s"][0] >= flight["rail_exit_time"]
 
@@ -321,7 +329,7 @@ def test_rail_exit_is_always_read_even_below_the_speed_cut_off(present, analysed
 
 @pytest.mark.parametrize("divide", [1, 4])
 def test_the_grid_never_exceeds_its_upper_bound(divide):
-    values = run.axis_values({"lower": 0.04, "upper": 0.16, "step": 0.025}, divide)
+    values = fin_search.axis_values({"lower": 0.04, "upper": 0.16, "step": 0.025}, divide)
     assert values[0] == 0.04
     assert 0.16 - 0.025 / divide < values[-1] <= 0.16 + 1e-9
 
@@ -330,23 +338,24 @@ def test_the_last_grid_value_counts_as_the_grid_bound():
     settings = copy.deepcopy(SETTINGS)
     settings["grid"]["semispan"] = {"lower": 0.04, "upper": 0.16, "step": 0.025}
     line = {"semispan_m": 0.14, "root_chord_m": 0.1, "thickness_m": 0.0025}
-    assert any("GRID BOUND" in note for note in run.grid_edges(line, settings))
+    assert any("GRID BOUND" in note for note in fin_report.grid_edges(line, settings))
 
 
 def test_values_within_3_percent_of_a_limit_are_flagged():
     line = {**GOOD, "margin_incidence_min_cal": 2.0, "flutter_margin": 1.53, "damping_min": 0.0498}
-    notes = " | ".join(run.near_limits(line, LIMITS))
+    notes = " | ".join(fin_report.near_limits(line, LIMITS))
     assert "min_flutter_margin" in notes and "min_damping_ratio" in notes
     assert "within model accuracy" in notes
     assert "max_static_margin_cal" not in notes
-    assert run.near_limits({**line, "flutter_margin": 1.6, "damping_min": 0.06}, LIMITS) == []
+    line = {**line, "flutter_margin": 1.6, "damping_min": 0.06}
+    assert fin_report.near_limits(line, LIMITS) == []
 
 
 def test_conditions_say_what_body_lift_is_used_for(model, cs1):
-    text = run.conditions_line(SETTINGS, model, 0.9, None, 2000.0)
+    text = fin_report.conditions_line(SETTINGS, model, 0.9, None, 2000.0)
     assert "WITHOUT body lift" in text and "K = 1.1" in text and "5 deg" in text
     assert "," not in text
-    assert "mirrored pair" in run.FLUTTER_NOTE and "0.4" in run.FLUTTER_NOTE
+    assert "mirrored pair" in fin_report.FLUTTER_NOTE and "0.4" in fin_report.FLUTTER_NOTE
 
 
 # -- CFD file ------------------------------------------------------------------------------------
@@ -356,8 +365,8 @@ def cfd_file(path, scenario, rows=None, factor=1.0, mach=None, shift=0.0, rocket
     geometry = VehicleGeometry.model_validate(scenario["rocket"]["geometry"])
     fins = geometry.fins
     mach = np.linspace(0.0, 1.0, 201) if mach is None else mach
-    cn, x_cp = fin_sizing.total_normal(*fin_sizing.lift(geometry, mach))
-    cx = np.interp(mach, *fin_sizing.cx_table(scenario))
+    cn, x_cp = fin_models.total_normal(*fin_models.lift(geometry, mach))
+    cx = np.interp(mach, *fin_cfd.cx_table(scenario))
     head = [
         "# SYNTHETIC test data, NOT CFD",
         f"# rocket = {rocket}",
@@ -378,9 +387,9 @@ def cfd_file(path, scenario, rows=None, factor=1.0, mach=None, shift=0.0, rocket
 
 
 def test_cfd_with_the_analytical_values_changes_nothing(tmp_path, present, analysed):
-    cfd = fin_sizing.read_cfd_fin(cfd_file(tmp_path / "same_SYNTHETIC.csv", present), "cs1")
+    cfd = fin_cfd.read_cfd_fin(cfd_file(tmp_path / "same_SYNTHETIC.csv", present), "cs1")
     assert cfd.synthetic and cfd.name == "same"
-    other = fin_sizing.analyse(present, SETTINGS, cfd=cfd)
+    other = fin_flight.analyse(present, SETTINGS, cfd=cfd)
     for key, value in analysed.values.items():
         assert other.values[key] == pytest.approx(value, rel=2e-4), key
     assert other.apogee == pytest.approx(analysed.apogee, abs=0.5)
@@ -388,7 +397,7 @@ def test_cfd_with_the_analytical_values_changes_nothing(tmp_path, present, analy
 
 def test_cfd_with_less_lift_and_a_forward_cp_is_seen(tmp_path, present, analysed):
     path = cfd_file(tmp_path / "less_SYNTHETIC.csv", present, factor=0.8, shift=-0.04)
-    other = fin_sizing.analyse(present, SETTINGS, cfd=fin_sizing.read_cfd_fin(path, "cs1"))
+    other = fin_flight.analyse(present, SETTINGS, cfd=fin_cfd.read_cfd_fin(path, "cs1"))
     # 4 cm forward is half a calibre
     for key in ("margin_min_cal", "margin_max_cal"):
         assert other.values[key] == pytest.approx(analysed.values[key] - 0.5, abs=0.02)
@@ -401,17 +410,17 @@ def test_cfd_with_less_lift_and_a_forward_cp_is_seen(tmp_path, present, analysed
 def test_cfd_outside_its_mach_range_is_refused(tmp_path, present):
     path = cfd_file(tmp_path / "short.csv", present, mach=np.linspace(0.0, 0.3, 5))
     with pytest.raises(ValueError, match="Mach"):
-        fin_sizing.analyse(present, SETTINGS, cfd=fin_sizing.read_cfd_fin(path, "cs1"))
+        fin_flight.analyse(present, SETTINGS, cfd=fin_cfd.read_cfd_fin(path, "cs1"))
 
 
 def test_a_cfd_file_of_another_rocket_is_refused(tmp_path, present):
     path = cfd_file(tmp_path / "cs2a.csv", present, rocket="cs2a")
     with pytest.raises(ValueError, match="cs2a"):
-        fin_sizing.read_cfd_fin(path, "cs2b")
+        fin_cfd.read_cfd_fin(path, "cs2b")
     text = path.read_text().replace("# rocket = cs2a\n", "")
     path.write_text(text)
     with pytest.raises(ValueError, match="rocket"):
-        fin_sizing.read_cfd_fin(path, "cs2a")
+        fin_cfd.read_cfd_fin(path, "cs2a")
 
 
 def test_the_mass_model_knows_its_rocket(model):
@@ -431,7 +440,7 @@ def test_the_mass_model_knows_its_rocket(model):
 )
 def test_bad_cfd_values_are_refused(tmp_path, present, rows):
     with pytest.raises(ValueError):
-        fin_sizing.read_cfd_fin(cfd_file(tmp_path / "bad.csv", present, rows=rows), "cs1")
+        fin_cfd.read_cfd_fin(cfd_file(tmp_path / "bad.csv", present, rows=rows), "cs1")
 
 
 def test_the_present_case_file_is_not_changed_by_a_design(cs1, model):
@@ -442,7 +451,7 @@ def test_the_present_case_file_is_not_changed_by_a_design(cs1, model):
 
 
 def test_bad_settings_are_refused(tmp_path):
-    text = fin_sizing.SETTINGS_FILE.read_text()
+    text = fin_settings.SETTINGS_FILE.read_text()
     for old, new in [
         ("max_static_margin_cal = 6.0", "max_static_margin_cal = 1.0"),
         ("shear_modulus = 5.0e9", "shear_modulus = -1.0"),
@@ -462,4 +471,4 @@ def test_bad_settings_are_refused(tmp_path):
         assert old in text, old
         path.write_text(text.replace(old, new))
         with pytest.raises(ValueError):
-            fin_sizing.load_settings(path)
+            fin_settings.load_settings(path)

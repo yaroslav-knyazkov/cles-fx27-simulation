@@ -8,9 +8,9 @@ INPUT FILE (example: data/aerodynamics/cfd_points_example_SYNTHETIC.csv)
     total,0.3,0,0.55
     base,0.3,0,0.13
 
-`part` is a name of utils/post_processing/component_drag.py (nose, forward_tube, mid_transition, aft_tube,
-tail_transition, fins, base, launch_lug) or `total`. `alpha_deg` must be 0: the flight has no
-angle of attack yet. The column is there so that a 3 x 3 (Mach, angle) set can be added.
+`part` is a name of utils/post_processing/component_drag.py (nose, forward_tube, mid_transition,
+aft_tube, tail_transition, fins, base, launch_lug) or `total`. `alpha_deg` must be 0: the flight
+has no angle of attack yet. The column is there so that a 3 x 3 (Mach, angle) set can be added.
 
 METHOD. At each CFD Mach number r = c_cfd / c_theory; r is linear between the points and held
 constant outside them; curve(M) = r(M) c_theory(M). In output/<case>/<model>/cfd_curves/

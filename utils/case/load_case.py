@@ -159,13 +159,6 @@ def airbrake_block(brake: dict, reference_area: float, where: str = "the air bra
     }
 
 
-def add_model_option(parser) -> None:
-    """The --model option that every run has."""
-    parser.add_argument(
-        "--model", choices=MODELS, help="point mass or 2D with rotation (default: the case's)"
-    )
-
-
 def airframe_mass(name: str) -> float:
     """Airframe mass without motor (kg) of the rocket of case `name`."""
     return read_toml("rockets", read_toml("cases", name)["rocket"])["dry_mass"]

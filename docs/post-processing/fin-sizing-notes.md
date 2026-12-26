@@ -19,7 +19,8 @@
     python -m runs.post_processing.fin_sizing cs1 --cfd <file.csv> # only the fin named in a CFD file
 
 Settings: `config/design/fins.toml` (unknown keys are refused). Masses: `config/mass/<case>.toml`.
-Code: `utils/post_processing/fin_mass.py`, `utils/post_processing/fin_sizing.py`, `runs/post_processing/fin_sizing.py`. Tests:
+Code: `runs/post_processing/fin_sizing.py` and `utils/post_processing/fin_*.py` (settings, models,
+mass, cfd, flight, search, plots, report). Tests:
 `tests/post_processing/test_fin_sizing.py`, `tests/post_processing/test_qa_fin_sizing.py`.
 
 A full case takes about 4 to 7 minutes on 4 workers (about 950 point-mass and 8 planar flights).
