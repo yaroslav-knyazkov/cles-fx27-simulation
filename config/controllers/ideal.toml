@@ -1,0 +1,15 @@
+# Controller A with ideal sensors: the same settings as default.toml, no sensor errors.
+
+rate_hz = 10.0
+latency_s = 0.1
+drag = "split"
+horizontal_speed = "nominal"
+bisections = 7
+k_p_factor = 16.0           # tuned, see default.toml
+k_d_factor = 0.0
+
+[accelerometer]
+sample_rate_hz = 50.0
+
+[barometer]
+sample_rate_hz = 50.0

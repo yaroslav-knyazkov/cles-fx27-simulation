@@ -2,6 +2,8 @@
 
 import argparse
 
+import numpy as np
+
 from common import idealize, monte_carlo
 from common.load_case import airframe_mass, load_case, read_toml
 from common.results import run_folder, write_table
@@ -17,6 +19,7 @@ def main(kind: str, description: str) -> None:
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("case")
     parser.add_argument("--samples", type=int, default=500)
+    parser.add_argument("--percentile", type=float, default=100.0, help="100 = highest flight")
     arguments = parser.parse_args()
 
     case = read_toml("cases", arguments.case)
@@ -28,7 +31,9 @@ def main(kind: str, description: str) -> None:
     name, unit, more, less = WORDS[kind]
 
     try:
-        solution = idealize.solve(scenario, mass, kind, ceiling, arguments.samples)
+        solution = idealize.solve(
+            scenario, mass, kind, ceiling, arguments.samples, percentile=arguments.percentile
+        )
     except idealize.Unreachable as problem:
         raise SystemExit(
             f"{arguments.case}: the {ceiling:.0f} m limit cannot be reached by {name}: {problem}"
@@ -38,7 +43,7 @@ def main(kind: str, description: str) -> None:
     current, ideal = solution["current"], solution["ideal"]
     before = monte_carlo.apogee_statistics(solution["before"])
     after = monte_carlo.apogee_statistics(solution["after"])
-    if before["max"] > ceiling:
+    if np.percentile(solution["before"], arguments.percentile) > ceiling:
         meaning = f"REQUIRED: the rocket must be at least this much {more}"
     else:
         meaning = f"NOT a requirement: it is below the limit, it could be this much {less}"
@@ -53,15 +58,18 @@ def main(kind: str, description: str) -> None:
         "meaning": meaning,
         "shift_with_other_seed": shift,
         "ceiling_m": ceiling,
+        "percentile": arguments.percentile,
         "samples": arguments.samples,
         "seed": scenario["seed"],
         **{f"before_{key}_m": value for key, value in before.items()},
         **{f"after_{key}_m": value for key, value in after.items()},
     }
     folder = run_folder(arguments.case, scenario["dynamics"], f"ideal_{kind}")
-    write_table(folder / "result.csv", [row])
+    suffix = "" if arguments.percentile == 100 else f"_p{arguments.percentile:g}"
+    write_table(folder / f"result{suffix}.csv", [row])
 
-    print(f"\n{arguments.case}: {name} for a highest apogee of {ceiling:.0f} m")
+    limit = "highest apogee" if not suffix else f"{arguments.percentile:g}th percentile"
+    print(f"\n{arguments.case}: {name} so that the {limit} is at {ceiling:.0f} m")
     print(f"  current {current:.3f} {unit}, ideal {ideal:.3f} {unit}")
     print(f"  change {ideal - current:+.3f} {unit} ({row['change_percent']:+.1f} %)")
     print(f"  {meaning}")

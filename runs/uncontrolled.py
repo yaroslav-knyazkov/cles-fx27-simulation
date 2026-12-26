@@ -16,6 +16,7 @@ from rocket_physics import api  # noqa: E402
 from common import monte_carlo  # noqa: E402
 from common.load_case import airframe_mass, load_case, read_toml  # noqa: E402
 from common.results import run_folder, write_csv, write_table  # noqa: E402
+from common.target import target_from_rule  # noqa: E402
 
 
 def plot_histogram(path, values, lines: dict, title: str) -> None:
@@ -41,11 +42,13 @@ def main() -> None:
     case = read_toml("cases", arguments.case)
     scenario = load_case(arguments.case)
     nominal = api.run_simulation("flight", scenario).metrics
-    result = monte_carlo.run(scenario, airframe_mass(arguments.case), arguments.samples)
+    step = case.get("monte_carlo_max_step", monte_carlo.MC_MAX_STEP)
+    mass = airframe_mass(arguments.case)
+    result = monte_carlo.run(scenario, mass, arguments.samples, max_step=step)
     values = monte_carlo.apogees(result)
 
     statistics = monte_carlo.apogee_statistics(values)
-    target = case["target_apogee"]["fraction"] * statistics["mean"]
+    target = target_from_rule(case["target_apogee"], statistics["mean"], case.get("max_apogee"))
     summary = {
         "nominal_apogee_m": nominal["apogee_agl"],
         "nominal_rail_exit_m_s": nominal["rail_exit_speed"],

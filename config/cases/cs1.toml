@@ -4,6 +4,7 @@ weather = "isa"
 rocket = "cs1"
 motor = "pro54-2060K570"
 airbrake = "v1"             # config/airbrakes/v1.toml; closed unless a control law opens it
+controller = "default"      # config/controllers/default.toml (runs/controller.py)
 model = "point"
 seed = 2026                 # random seed (any fixed number)
 max_apogee = 3000.0         # m above ground, C'Space ceiling

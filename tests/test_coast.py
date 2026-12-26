@@ -77,7 +77,7 @@ def test_brake_file_becomes_the_library_block():
         {"area_m2": 0.001, "drag_coefficient": 1.2, "max_rate": 2.0, "max_extension": 1.0}, 0.005
     )
     assert block["max_rate"] == 2.0
-    assert block["drag"]["params"]["slope"] == pytest.approx([0.24, 0.24])
+    assert block["drag"]["params"]["delta_cd"] == pytest.approx(0.24)
 
 
 def test_an_uncommanded_brake_does_not_change_the_flight():

@@ -125,12 +125,15 @@ class Coast:
         self.max_extension = 1.0
         self.brake_cd = None  # brake drag fully open, on the reference area (table over Mach)
         if brake is not None:
-            if brake["drag"]["name"] != "linearized":
-                raise NotImplementedError("Coast reads only the 'linearized' brake drag so far")
             self.max_rate = float(brake["max_rate"])
             self.max_extension = float(brake.get("max_extension", 1.0))
-            params = brake["drag"]["params"]
-            self.brake_cd = Table(params["mach"], params["slope"], 0.01)
+            kind, params = brake["drag"]["name"], brake["drag"]["params"]
+            if kind == "constant":
+                self.brake_cd = Table([0.0, 5.0], [params["delta_cd"]] * 2, 0.01)
+            elif kind == "linearized":
+                self.brake_cd = Table(params["mach"], params["slope"], 0.01)
+            else:
+                raise NotImplementedError(f"Coast cannot read the brake drag '{kind}' yet")
 
     def mach(self, h: float, vx: float, vz: float) -> float:
         return math.hypot(vx, vz) / self.sound(h)

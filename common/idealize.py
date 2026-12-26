@@ -1,5 +1,8 @@
 """Which airframe mass, or which drag scale, puts the HIGHEST Monte Carlo apogee on the ceiling?
 
+With `percentile` 99 instead of 100, 1 % of the flights may exceed the ceiling; that answer
+depends much less on the sample set than the single highest flight.
+
 Only the one parameter changes; everything else keeps its case value. Every candidate uses the
 same seed, so the same random draws, and the highest apogee changes smoothly with the parameter:
 a bracketing root finder can solve it.
@@ -73,6 +76,7 @@ def solve(
     samples: int,
     workers: int = monte_carlo.WORKERS,
     max_step: float = monte_carlo.MC_MAX_STEP,
+    percentile: float = 100.0,
 ) -> dict:
     """kind "mass" (airframe mass, kg) or "drag" (factor on c(M)).
 
@@ -88,11 +92,14 @@ def solve(
             candidate["seed"] = seed
             result = monte_carlo.run(candidate, mass, samples, workers, max_step)
             seen[value, seed] = monte_carlo.apogees(result)
-            print(f"  {kind} {value:.4f}: highest apogee {seen[value, seed].max():.1f} m")
+            print(
+                f"  {kind} {value:.4f}: highest apogee {seen[value, seed].max():.1f} m, "
+                f"p{percentile:g} {np.percentile(seen[value, seed], percentile):.1f} m"
+            )
         return seen[value, seed]
 
     def excess(value: float) -> float:
-        return float(evaluate(value).max() - ceiling)
+        return float(np.percentile(evaluate(value), percentile) - ceiling)
 
     lowest = best_mass(scenario, airframe_mass, max_step) if kind == "mass" else 0.1
     ideal = find_root(excess, current, lowest, TOLERANCE[kind])
@@ -102,6 +109,7 @@ def solve(
         "before": evaluate(current),
         "after": evaluate(ideal),
         "evaluate": evaluate,
+        "percentile": percentile,
     }
 
 
@@ -109,8 +117,12 @@ def seed_shift(solution: dict, ceiling: float, seed: int) -> float:
     """How far the ideal value moves with another sample set (linearised at the ideal value:
     one Monte Carlo with the new seed, divided by the slope)."""
     evaluate, ideal = solution["evaluate"], solution["ideal"]
+
+    def limit(apogees: np.ndarray) -> float:
+        return np.percentile(apogees, solution["percentile"])
+
     other = solution["current"]  # already flown: gives the slope for free
     if abs(other - ideal) < 0.02 * ideal:
         other = 1.02 * ideal
-    slope = (evaluate(other).max() - evaluate(ideal).max()) / (other - ideal)
-    return float(-(evaluate(ideal, seed).max() - ceiling) / slope)
+    slope = (limit(evaluate(other)) - limit(evaluate(ideal))) / (other - ideal)
+    return float(-(limit(evaluate(ideal, seed)) - ceiling) / slope)

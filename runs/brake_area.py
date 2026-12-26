@@ -70,9 +70,16 @@ class DragModel:
             largest = 1.0 + LARGEST_AREA * self.c_b / self.coast.body(self.coast.mach(*state))
         else:
             largest = LARGEST_AREA
-        if miss(largest) > 0.0:
-            return math.nan
-        return brentq(miss, self.closed, largest, xtol=1e-6)
+        # Grow the size step by step: trying the largest first would brake a Mach 2 flight so
+        # hard that the coast's time step is too coarse for it.
+        low, growth = self.closed, 0.25
+        while True:
+            high = min(self.closed + growth, largest)
+            if miss(high) <= 0.0:
+                return brentq(miss, low, high, xtol=1e-6)
+            if high >= largest:
+                return math.nan
+            low, growth = high, 2.0 * growth
 
     def extra_cd(self, scale: float, state) -> float:
         """c_req,brake: the brake's part of the drag coefficient, on the reference area."""

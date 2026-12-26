@@ -1,0 +1,23 @@
+# EuRoC, rocket EU1B. PROVISIONAL motor choice: lighter alternative to eu1, but only 80 % of the sweep flights pass 9000 m.
+site = "euroc"
+weather = "isa"
+rocket = "eu1b"
+motor = "pro98-15227N2501"
+airbrake = "v2"             # config/airbrakes/v2.toml; closed unless a control law opens it
+controller = "default"      # config/controllers/default.toml
+model = "point"
+seed = 2026                 # random seed (any fixed number)
+monte_carlo_max_step = 0.02 # s; these faster flights need a smaller step than C'Space
+
+# EuRoC target: imposed by the flight category (m above ground).
+[target_apogee]
+rule = "fixed"
+height = 9000.0
+
+# Without flight history the brake may open from 1500 m above ground, or at burnout if higher.
+[airbrake_rules]
+min_height = 1500.0
+
+[integration]
+max_step = 0.01             # s
+duration = 600.0            # s, longest flight; the run stops at landing

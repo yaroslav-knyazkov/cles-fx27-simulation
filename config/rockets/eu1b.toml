@@ -1,0 +1,41 @@
+# EU1B (EuRoC). PROVISIONAL: the airframe that config/airframe.toml gives for pro98-15227N2501.
+# All lengths in m. Once the design is fixed, edit this file; it is not regenerated.
+aero = "openrocket"        # "openrocket" or "cfd"
+dry_mass = 7.202           # kg, airframe without motor (config/airframe_masses.toml)
+
+[geometry]
+surface_roughness_m = 6e-05   # OpenRocket "normal" finish
+
+[geometry.nose]
+length = 0.3
+base_diameter = 0.08
+shape = "haack"
+shape_parameter = 0
+
+[geometry.forward_tube]
+length = 0.7
+diameter = 0.08
+
+[geometry.mid_transition]
+length = 0.1
+fore_diameter = 0.08
+aft_diameter = 0.103
+
+[geometry.aft_tube]
+length = 1.0699
+diameter = 0.103
+
+[geometry.tail_transition]
+length = 0.0444
+fore_diameter = 0.103
+aft_diameter = 0.0754
+
+[geometry.fins]
+count = 3
+root_chord = 0.1
+tip_chord = 0.1
+semispan = 0.1
+sweep_length = 0.057735
+thickness = 0.0025
+profile = "airfoil"
+station = 2.0699

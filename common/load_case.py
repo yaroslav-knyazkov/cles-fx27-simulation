@@ -144,14 +144,14 @@ def load_case(name: str, model: str | None = None) -> dict:
 def airbrake_block(brake: dict, reference_area: float, where: str = "the air brake") -> dict:
     """The library's `[airbrake]` table from a brake definition (config/airbrakes/<name>.toml).
 
-    Its drag is the linearised one, on the rocket's reference area: c_b * area_m2 / A, fully open.
+    Its drag grows in proportion to the opening, the same at every Mach number, and is on the
+    rocket's reference area: c_b * area_m2 / A fully open.
     """
-    slope = get(brake, "drag_coefficient", where) * get(brake, "area_m2", where) / reference_area
+    delta_cd = get(brake, "drag_coefficient", where) * get(brake, "area_m2", where) / reference_area
     return {
         "max_rate": get(brake, "max_rate", where),
         "max_extension": brake.get("max_extension", 1.0),
-        # The same value at every Mach number (the table's end values are held outside 0 to 5).
-        "drag": {"name": "linearized", "params": {"mach": [0.0, 5.0], "slope": [slope, slope]}},
+        "drag": {"name": "constant", "params": {"delta_cd": delta_cd}},
     }
 
 

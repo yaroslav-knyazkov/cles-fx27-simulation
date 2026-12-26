@@ -1,0 +1,28 @@
+# Controller A with realistic sensors. A case picks it with `controller = "<name>"`.
+
+rate_hz = 10.0              # controller A runs this often
+latency_s = 0.1             # one period: the answer is applied at the next start (report)
+drag = "split"              # prediction plant: "split" (D2, nominal c(M)) or "linearised" (D1)
+horizontal_speed = "nominal"  # "nominal" (nominal flight, over height) or "zero"
+bisections = 7              # C3: N
+
+# C2 gains, relative to the authority A0 = (apogee closed - apogee open) at the opening moment:
+# k_p = k_p_factor / A0, k_d = k_d_factor / A0. Factor 1 and 0 are the report's start values.
+# (Or give k_p in 1/m and k_d in s/m directly.) lambda is the weight of eq. a_cost in
+# runs/tune_c2.py, PROVISIONAL: one full petal stroke costs as much as 10 m of apogee error.
+# Factor 16 from runs/tune_c2.py (CS1, CS2a, CS2b, 8 flights each): J = 60600 at factor 1,
+# 2354 at 8, 2260 at 16, 2287 at 32; k_d within -0.5..0.5 s changes little.
+k_p_factor = 16.0
+k_d_factor = 0.0            # s
+cost_lambda = 100.0         # m^2 per full stroke
+
+# Sensor errors, PROVISIONAL. Noise per reading. Replace by measurements at rest and in flight.
+[accelerometer]
+sample_rate_hz = 50.0       # report table: 100 Hz (BNO055); halved to keep Monte Carlo short
+noise_std = 0.5             # m/s^2, mostly vibration (the datasheet noise is about 0.01)
+bias_std = 0.2              # m/s^2, spread of the bias left after calibration
+
+[barometer]
+sample_rate_hz = 50.0       # report, table of sensors (MS5611)
+noise_std = 10.0            # Pa, about 0.9 m: flow and vibration (datasheet: 1.2 Pa)
+resolution = 1.2            # Pa
