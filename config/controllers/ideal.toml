@@ -2,10 +2,14 @@
 
 rate_hz = 10.0
 latency_s = 0.1
+delay_compensation = true
 drag = "split"
+atmosphere = "isa"
+wind = "zero"
+barometer_profile = "flight"
 horizontal_speed = "nominal"
 bisections = 7
-k_p_factor = 16.0           # tuned, see default.toml
+k_p_factor = 12.0          # tuned, see default.toml
 k_d_factor = 0.0
 
 [accelerometer]

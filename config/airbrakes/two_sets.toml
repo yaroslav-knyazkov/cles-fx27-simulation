@@ -1,0 +1,18 @@
+# Two sets of three petals, one behind the other.
+
+# PROVISIONAL: twice the area of one_set.toml (m^2). The second set is in the wake of the first,
+# which lowers its drag. That is neglected here. Replace by: CFD of both sets.
+area_m2 = 58.28e-4
+petals = 6
+
+# c_b of a flat plate normal to the flow, on area_m2 (see one_set.toml).
+drag_coefficient = 1.2
+
+# PROVISIONAL: fastest opening, in full strokes per second. Replace by: the measured actuator.
+max_rate = 2.0
+
+# Largest opening used, 0 to 1.
+max_extension = 1.0
+
+# Dynamic pressure (Pa) above which the petals open less (see one_set.toml). Point mass only.
+max_dynamic_pressure = 36170.0

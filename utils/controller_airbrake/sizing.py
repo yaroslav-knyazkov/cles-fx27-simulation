@@ -25,7 +25,8 @@ LARGEST_AREA = 20.0  # times the reference area: more than this counts as unreac
 class DragModel:
     """c_fx(K) of one of the three models of the report, for one rocket."""
 
-    def __init__(self, name: str, coast: Coast, mach_0: float, c_b: float):
+    def __init__(self, name: str, coast: Coast, mach_0: float, c_b):
+        """c_b: a number, or a function of the Mach number."""
         self.name, self.coast, self.c_b = name, coast, c_b
         self.closed = 1.0 if name == "coupled" else 0.0  # K without air brakes
         # None: the rocket's own c(M)
@@ -35,7 +36,15 @@ class DragModel:
         """Apogee from state (h, vx, vz) with the size K = scale."""
         if self.name == "coupled":
             return self.coast.apogee(*state, brake_cd=0.0, body_scale=scale)
-        return self.coast.apogee(*state, extension=1.0, brake_cd=scale * self.c_b, body=self.body)
+        if callable(self.c_b):
+            brake_cd = lambda mach: scale * self.c_b(mach)  # noqa: E731
+        else:
+            brake_cd = scale * self.c_b
+        return self.coast.apogee(*state, extension=1.0, brake_cd=brake_cd, body=self.body)
+
+    def c_b_at(self, state) -> float:
+        """c_b at the Mach number of the state."""
+        return self.c_b(self.coast.mach(*state)) if callable(self.c_b) else self.c_b
 
     def required_scale(self, state, target: float) -> float:
         """K_req: `closed` if no brake is needed, NaN if no size up to the largest reaches it."""
@@ -46,7 +55,7 @@ class DragModel:
         if miss(self.closed) <= 0.0:
             return self.closed
         if self.name == "coupled":  # K c_ref - c_ref = LARGEST_AREA c_b
-            largest = 1.0 + LARGEST_AREA * self.c_b / self.coast.body(self.coast.mach(*state))
+            largest = 1.0 + LARGEST_AREA * self.c_b_at(state) / self.coast.body(self.coast.mach(*state))
         else:
             largest = LARGEST_AREA
         # Grow the size step by step: trying the largest first would brake a Mach 2 flight so
@@ -64,7 +73,7 @@ class DragModel:
         """c_req,brake: the brake's part of the drag coefficient, on the reference area."""
         if self.name == "coupled":
             return (scale - 1.0) * self.coast.body(self.coast.mach(*state))
-        return scale * self.c_b
+        return scale * self.c_b_at(state)
 
 
 def area_cm2(extra_cd, reference_area: float, c_b: float):
@@ -78,7 +87,7 @@ def required_area(drag: DragModel, state, target: float) -> tuple[float, float]:
     if math.isnan(scale):
         return math.nan, math.nan
     extra = drag.extra_cd(scale, state)
-    return extra, area_cm2(extra, drag.coast.area, drag.c_b)
+    return extra, area_cm2(extra, drag.coast.area, drag.c_b_at(state))
 
 
 def area_curve(drags: list[DragModel], states: dict, first: int, target: float) -> dict:

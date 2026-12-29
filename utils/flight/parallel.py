@@ -13,7 +13,8 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 # Worker processes. More than 4 is hardly faster here (4 physical cores) and each one costs
 # memory: with 7, a worker died on this 8 GB laptop when other programs were running.
-WORKERS = max(1, min(4, (os.cpu_count() or 2) - 1))
+# The environment variable SIM_WORKERS sets another number.
+WORKERS = int(os.environ.get("SIM_WORKERS", max(1, min(4, (os.cpu_count() or 2) - 1))))
 FEW_WORKERS = min(WORKERS, 2)  # for 2D and controlled flights: less memory left on this laptop
 
 

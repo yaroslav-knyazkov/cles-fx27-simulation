@@ -5,9 +5,10 @@ A controller is a plain callable `estimate -> extension` (0 closed, 1 open), so 
 estimate has no horizontal speed: it is read from the nominal flight as a function of height.
 
 Each call does Algorithm 4:
-  1. invalid estimate: open fully (fault rule);
+  1. invalid estimate: go to the fail-safe opening;
   2. below the minimum opening height: stay closed;
-  3. propagate the state over the delay, the petals following the opening applied now;
+  3. propagate the state over the delay, the petals following the opening applied now
+     (`delay_compensation` in config/controllers/ turns this off);
   4. the law gives the opening, which the flight applies one delay later.
 Before the earliest opening time the flight does not call it, and at the apogee the flight closes
 the brake (both in the library's control loop).
@@ -19,6 +20,7 @@ import math
 
 import numpy as np
 
+from utils.controller_airbrake.sensing import ValidState
 from utils.flight.coast import Coast, Table
 
 PETAL_ANGLE = 54.0  # deg, petal rotation from closed to fully open (report, table of the design)
@@ -38,17 +40,25 @@ class ApogeeController:
         start_state: tuple[float, float, float],
         min_height: float = 0.0,
         body=None,
+        compensate: bool = True,
+        valid: ValidState = ValidState(),
+        fail_safe: float = 1.0,
     ):
         """vx_of_height  horizontal speed to predict with, a function of height (m/s)
         latency       s from the estimate to the moment the answer is applied
         start_state   nominal (h, vx, vz) at the earliest opening moment
         body          c(M) of the prediction plant (None: the nominal table)
+        compensate    False: leave out step 3, as if there were no delay
+        valid         when an estimate counts as valid
+        fail_safe     opening while it does not
         """
         if not 0.0 <= latency <= 1.0 / rate_hz + 1e-9:
             raise ValueError(f"latency {latency} s must be between 0 and one period (1/rate_hz)")
         self.coast, self.target, self.vx_of_height = coast, target, vx_of_height
         self.period, self.latency = 1.0 / rate_hz, latency
         self.start_state, self.min_height, self.body = start_state, min_height, body
+        self.compensate, self.valid = compensate, valid
+        self.fail_safe = fail_safe
         self.reset()
 
     def reset(self) -> None:
@@ -57,6 +67,7 @@ class ApogeeController:
         self.extension = 0.0  # where the petals are at that time
         self.command = 0.0  # the last answer
         self.previous = 0.0  # the answer before it
+        self.invalid_calls = 0
         self.log = []  # (t, h, vx, vz, extension, command) of the state the law saw
 
     def predict(self, h, vx, vz, extension, command) -> float:
@@ -88,18 +99,21 @@ class ApogeeController:
         self._update_petals(estimate.time)
         h, vz = estimate.height, estimate.speed
         applied = self.command  # the last answer is (or becomes) active during the delay
-        if not (math.isfinite(h) and math.isfinite(vz)):
-            answer = self.coast.max_extension
+        if not self.valid.holds(estimate):
+            self.invalid_calls += 1
+            answer = self.saturate(self.fail_safe)
         elif h < self.min_height:
             answer = 0.0
         else:
             vx = self.vx_of_height(h)
+            self.extension = min(self.extension, self.coast.largest_opening(h, vx, vz))
             extension = self.extension
-            if self.latency > 0.0:
+            if self.latency > 0.0 and self.compensate:
                 h, vx, vz = self.coast.advance(
                     self.latency, h, vx, vz, extension=extension, command=applied
                 )
                 extension = self._move(extension, applied, self.latency)
+                extension = min(extension, self.coast.largest_opening(h, vx, vz))
             answer = self.law(h, vx, vz, extension)
             answer = float(self.saturate(answer))
             self.log.append((estimate.time, h, vx, vz, extension, answer))
@@ -132,7 +146,8 @@ class BoundedTrajectory(ApogeeController):
             vx, vz = self.vx_of_height(h), math.sqrt(max(z, 0.0))
             speed = math.hypot(vx, vz)
             mach = speed / coast.sound(h)
-            cd = body(mach) + opening * coast.brake_cd(mach)
+            allowed = min(opening, coast.largest_opening(h, vx, vz))
+            cd = body(mach) + allowed * coast.brake_cd(mach)
             drag_per_mass = 0.5 * coast.density(h) * coast.area * cd / coast.mass
             return -2.0 * (coast.g + drag_per_mass * speed * vz)
 

@@ -46,11 +46,11 @@ def controlled_flight(path: Path, flight: dict, target: float, title: str) -> No
     axes[1].plot(t, aux["estimated_speed"], "--", label="estimated")
     axes[1].set_ylabel("speed up (m/s)")
     axes[2].step(t, aux["control_command"], where="post", label="commanded")
-    axes[2].plot(t, aux["airbrake_extension"], label="actual")
+    axes[2].plot(t, aux["extension"], label="actual")
     axes[2].set_ylabel("extension")
     if flight["log"]:
         times = [row[0] for row in flight["log"]]
-        axes[3].plot(times, flight["predicted"], label="predicted with the command")
+        axes[3].plot(times, flight["predicted"](), label="predicted with the command")
     axes[3].axhline(target, color="black", linewidth=1, label="target")
     axes[3].axhline(flight["apogee_m"], color="gray", linestyle=":", label="apogee reached")
     axes[3].set_ylabel("apogee (m)")

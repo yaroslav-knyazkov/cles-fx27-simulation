@@ -58,7 +58,7 @@ def analysed(present):
 
 @pytest.mark.parametrize(
     ("case", "cg", "margin"),
-    [("cs1", 0.8956, 3.635), ("cs2a", 0.9521, 3.42), ("cs2b", 1.0487, 2.49)],
+    [("cs1", 0.8956, 3.635), ("cs2a", 0.9521, 3.42), ("cs2b", 0.9896, 3.226)],
 )
 def test_the_present_rocket_has_the_estimated_cg_and_margin(case, cg, margin):
     scenario = load_case(case)

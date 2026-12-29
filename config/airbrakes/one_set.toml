@@ -1,0 +1,20 @@
+# One set of three petals, as designed. utils/case/load_case.py turns it into the library's table.
+
+# Total petal area outside the airframe, fully open (m^2): 3 x 971.29 mm^2 (report, table 4).
+area_m2 = 29.14e-4
+petals = 3
+
+# c_b of a flat plate normal to the flow, on area_m2 (report: initial estimate), the same at every
+# Mach number. "blunt-body" instead: c_b(M) of utils/flight/brake.py.
+# Replace by: a CFD table over Mach and opening.
+drag_coefficient = 1.2
+
+# PROVISIONAL: fastest opening, in full strokes per second. Replace by: the measured actuator.
+max_rate = 2.0
+
+# Largest opening used, 0 to 1.
+max_extension = 1.0
+
+# Dynamic pressure (Pa) above which the petals open less, so that the force on a petal stays below
+# its design value: 42.2 N, which it reaches fully open at 36.17 kPa (report). Point mass only.
+max_dynamic_pressure = 36170.0

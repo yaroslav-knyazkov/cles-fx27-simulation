@@ -4,15 +4,18 @@ import copy
 import math
 import tomllib
 
+from utils.case import atmosphere
 from utils.paths import CONFIG
 
 UNCERTAINTIES_FILE = CONFIG / "uncertainties.toml"
 
 
-def add_uncertainties(scenario: dict, airframe_mass: float) -> dict:
+def add_uncertainties(scenario: dict, airframe_mass: float, weather: bool = False) -> dict:
     """A copy of the scenario with a `dispersion` table.
 
     `airframe_mass` (kg, without motor) is what the mass uncertainty is a percentage of.
+    `weather`: also a temperature that differs from the ISA. It is drawn last, so the other draws
+    of a sample stay the same. The library's own Monte Carlo cannot fly it (see atmosphere.py).
     """
     with UNCERTAINTIES_FILE.open("rb") as file:
         sigma = tomllib.load(file)
@@ -51,4 +54,13 @@ def add_uncertainties(scenario: dict, airframe_mass: float) -> dict:
             "environment.wind.params.direction_from_deg": {"uniform": [0.0, 360.0]},
         }
     }
+    if weather:
+        if result["environment"]["atmosphere"]["name"] != "isa":
+            raise NotImplementedError("the temperature offset is relative to the ISA")
+        parameters = {"temperature_offset_k": 0.0}
+        atmosphere.register()  # only now: it stops the library's Monte Carlo from using workers
+        result["environment"]["atmosphere"] = {"name": atmosphere.NAME, "params": parameters}
+        result["dispersion"]["fields"]["environment.atmosphere.params.temperature_offset_k"] = {
+            "normal": [0.0, sigma["temperature_offset_k"]]
+        }
     return result

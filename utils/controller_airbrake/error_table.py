@@ -27,7 +27,6 @@ def table14(setup: dict, laws: list[str], flights: list[dict]) -> list[dict]:
     target = setup["target"]
     free = np.array([f["none"]["apogee_m"] for f in flights])
     full = np.array([f["none"]["apogee_full_brake_m"] for f in flights])
-    plant = "D1" if setup["settings"]["drag"] == "linearised" else "D2"
     groups = {"all": np.ones(free.size, bool), "reachable": (free >= target) & (full <= target)}
     rows = []
     for law in ["none", *laws]:
@@ -35,7 +34,8 @@ def table14(setup: dict, laws: list[str], flights: list[dict]) -> list[dict]:
             picked = [f[law] for f, keep in zip(flights, chosen, strict=True) if keep]
             rows.append(
                 {
-                    "setup": f"M1-{plant}-E1-W1",
+                    "setup": setup["plant"],
+                    "airbrake": setup["airbrake"],
                     "law": law,
                     "flights": name,
                     "n": len(picked),
@@ -53,7 +53,8 @@ def _errors(error: np.ndarray) -> dict:
     return {
         "mean_error_m": float(error.mean()) if some else np.nan,
         "std_m": float(error.std(ddof=1)) if error.size > 1 else np.nan,
-        "largest_error_m": float(np.abs(error).max()) if some else np.nan,
+        "e95_m": float(np.percentile(np.abs(error), 95)) if some else np.nan,
+        "largest_error_m":float(np.abs(error).max()) if some else np.nan,
         "within_30_m": float((np.abs(error) <= 30.0).mean()) if some else np.nan,
     }
 

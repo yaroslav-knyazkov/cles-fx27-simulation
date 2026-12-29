@@ -1,0 +1,9 @@
+# Turbulence added to the constant wind of a flight (utils/flight/gusts.py).
+# Model: Dryden spectrum, transverse component, MIL-F-8785C (1980), section 3.7.2. The scale is its
+# value for medium and high altitudes (above about 600 m): 1750 ft. It is used at every height.
+length_scale_m = 533.4
+
+# PROVISIONAL: standard deviation of the North and of the East component (m/s): light 5 ft/s and
+# moderate 10 ft/s turbulence. Replace by: wind measurements of the launch site.
+light_m_s = 1.52
+moderate_m_s = 3.05

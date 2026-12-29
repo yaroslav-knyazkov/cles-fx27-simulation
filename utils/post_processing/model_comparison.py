@@ -81,7 +81,7 @@ def brake_area_rows(case: str) -> list[dict]:
 
 def controller_rows(case: str) -> list[dict]:
     """One row per control law, for the flights a brake can bring to the target."""
-    rows = pair(case, "controller", "default_split", "table14.csv")
+    rows = pair(case, "controller", "default_one_set_M1-D2-E1-W1", "table14.csv")
     if rows is None:
         return []
     result = []

@@ -15,6 +15,7 @@ from utils.output.steps import run_step
 from utils.paths import OUTPUT
 
 CASES = ["cs1", "cs2a", "cs2b", "eu1", "eu2", "eu1b"]
+BRAKES = ["one_set", "two_sets"]  # not decided yet, so the controller is flown with both
 SAMPLES = {  # flights per study
     "point": {"flight": 500, "brake_area": 200, "controller": 200},
     "planar": {"flight": 200, "brake_area": 200, "controller": 50},
@@ -41,7 +42,9 @@ def steps(model: str, cases: list[str]) -> dict[str, list[str]]:
         if case == "eu1b":  # the second motor option: sizing only
             continue
         run = ["runs.controller_airbrake.controller", case, *chosen, "--samples", str(count)]
-        todo[f"controller_{case}_{model}_{count}"] = [*run, "--monte-carlo"]
+        for brake in BRAKES:
+            name = f"controller_{case}_{brake}_{model}_{count}"
+            todo[name] = [*run, "--airbrake", brake, "--monte-carlo"]
 
     for case in cases:
         if "max_apogee" not in read_toml("cases", case):

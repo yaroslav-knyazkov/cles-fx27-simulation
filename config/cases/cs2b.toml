@@ -3,11 +3,11 @@ site = "cspace"
 weather = "isa"
 rocket = "cs2b"
 motor = "pro75-3419L645"
-airbrake = "v1"             # config/airbrakes/v1.toml; closed unless a control law opens it
+airbrake = "one_set"        # config/airbrakes/one_set.toml; closed unless a control law opens it
 controller = "default"      # config/controllers/default.toml (runs/controller_airbrake/controller.py)
 model = "point"
 seed = 2026                 # random seed (any fixed number)
-max_apogee = 3000.0         # m above ground, C'Space ceiling
+max_apogee = 3000.0         # m above ground, limit of the uncontrolled flight
 
 # C'Space target: this fraction of the mean apogee of the uncontrolled flights.
 [target_apogee]

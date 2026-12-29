@@ -1,11 +1,11 @@
 """The target apogee of a case (`[target_apogee]` in config/cases/<name>.toml).
 
-    rule = "fraction_of_uncontrolled_mean"   fraction * min(mean uncontrolled apogee, max_apogee)
+    rule = "fraction_of_uncontrolled_mean"   fraction * mean uncontrolled apogee (C'Space)
     rule = "fixed"                           height (m above ground), as imposed by EuRoC
 
-PROVISIONAL: capping the mean at the ceiling is our reading of the C'Space rule. Without it
-CS2b would get 0.9 x 3350 = 3015 m, above the 3000 m ceiling; capped it is 2700 m, the value
-in the report's introduction.
+The `max_apogee` of a case (3000 m at C'Space) limits the UNCONTROLLED flight, so it plays no part
+here: CS2b gets 0.9 x 3350 = 3015 m. runs/uncontrolled/flight.py says how many uncontrolled
+flights exceed it (`share_above_ceiling`).
 """
 
 from utils.case.load_case import get, read_toml
@@ -23,12 +23,11 @@ def mean_uncontrolled_apogee(case_name: str, model: str) -> float:
     return float(read_table(path)[0]["mean_m"])
 
 
-def target_from_rule(rule: dict, mean: float | None, ceiling: float | None) -> float:
+def target_from_rule(rule: dict, mean: float | None) -> float:
     if rule["rule"] == "fixed":
         return float(rule["height"])
     if rule["rule"] == "fraction_of_uncontrolled_mean":
-        base = mean if ceiling is None else min(mean, ceiling)
-        return float(rule["fraction"] * base)
+        return float(rule["fraction"] * mean)
     raise ValueError(f"unknown target_apogee rule '{rule['rule']}'")
 
 
@@ -40,4 +39,4 @@ def target_apogee(case_name: str, model: str) -> float:
     mean = None
     if rule["rule"] != "fixed":
         mean = mean_uncontrolled_apogee(case_name, model)
-    return target_from_rule(rule, mean, case.get("max_apogee"))
+    return target_from_rule(rule, mean)

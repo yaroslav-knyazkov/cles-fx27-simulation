@@ -20,7 +20,7 @@ def nominal_metrics(scenario: dict) -> dict:
 def summary(case: dict, nominal: dict, flights, apogees: np.ndarray) -> dict:
     """Apogee statistics, the target that follows from them, and the share above the limits."""
     statistics = monte_carlo.apogee_statistics(apogees)
-    target = target_from_rule(case["target_apogee"], statistics["mean"], case.get("max_apogee"))
+    target = target_from_rule(case["target_apogee"], statistics["mean"])
     result = {
         "nominal_apogee_m": nominal["apogee_agl"],
         "nominal_rail_exit_m_s": nominal["rail_exit_speed"],

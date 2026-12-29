@@ -5,6 +5,7 @@ brake. SI units everywhere (m, kg, s, deg for angles).
 """
 
 import copy
+import math
 import tomllib
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from rocket_physics.config.geometry import VehicleGeometry
 from utils.case.aerodynamics import aero_selection
 from utils.case.mass_layout import mass_model
 from utils.case.normal_force import normal_force_table
+from utils.flight.brake import MACH, blunt_body_cb
 from utils.paths import CONFIG, ROOT
 
 # The library requires these, but no model used here reads them (they matter only for a thrust
@@ -116,8 +118,8 @@ def build_scenario(
     }
 
 
-def load_case(name: str, model: str | None = None) -> dict:
-    """The scenario dict of case `name`. `model` overrides the case's model."""
+def load_case(name: str, model: str | None = None, airbrake: str | None = None) -> dict:
+    """The scenario dict of case `name`. `model` and `airbrake` override those of the case."""
     case = read_toml("cases", name)
     where = f"config/cases/{name}.toml"
     rocket_name = get(case, "rocket", where)
@@ -136,11 +138,12 @@ def load_case(name: str, model: str | None = None) -> dict:
         motor_file=f"config/motors/{motor_name}.toml",
         weather_file=f"config/weather/{weather_name}.toml",
     )
-    if "airbrake" in case:
+    airbrake = airbrake or case.get("airbrake")
+    if airbrake is not None:
         scenario["airbrake"] = airbrake_block(
-            read_toml("airbrakes", case["airbrake"]),
+            read_toml("airbrakes", airbrake),
             scenario["rocket"]["reference_area"],
-            f"config/airbrakes/{case['airbrake']}.toml",
+            f"config/airbrakes/{airbrake}.toml",
         )
     return scenario
 
@@ -148,15 +151,31 @@ def load_case(name: str, model: str | None = None) -> dict:
 def airbrake_block(brake: dict, reference_area: float, where: str = "the air brake") -> dict:
     """The library's `[airbrake]` table from a brake definition (config/airbrakes/<name>.toml).
 
-    Its drag grows in proportion to the opening, the same at every Mach number, and is on the
-    rocket's reference area: c_b * area_m2 / A fully open.
+    Its drag grows in proportion to the opening and is on the rocket's reference area:
+    c_b * area_m2 / A fully open. c_b is one number, or "blunt-body": c_b(M) of brake.py.
     """
-    delta_cd = get(brake, "drag_coefficient", where) * get(brake, "area_m2", where) / reference_area
+    c_b, ratio = get(brake, "drag_coefficient", where), get(brake, "area_m2", where) / reference_area
+    if c_b == "blunt-body":
+        slope = (blunt_body_cb(MACH) * ratio).tolist()
+        drag = {"name": "linearized", "params": {"mach": MACH.tolist(), "slope": slope}}
+    elif isinstance(c_b, str):
+        raise ValueError(f'{where}: drag_coefficient must be a number or "blunt-body"')
+    else:
+        drag = {"name": "constant", "params": {"delta_cd": c_b * ratio}}
     return {
         "max_rate": get(brake, "max_rate", where),
         "max_extension": brake.get("max_extension", 1.0),
-        "drag": {"name": "constant", "params": {"delta_cd": delta_cd}},
+        "drag": drag,
     }
+
+
+def opening_limit(airbrake: str) -> float:
+    """Dynamic pressure (Pa) above which this brake opens less (inf: no limit)."""
+    return float(read_toml("airbrakes", airbrake).get("max_dynamic_pressure", math.inf))
+
+
+def petal_count(airbrake: str) -> int:
+    return int(read_toml("airbrakes", airbrake).get("petals", 3))
 
 
 def airframe_mass(name: str) -> float:

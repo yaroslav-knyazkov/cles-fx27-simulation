@@ -1,3 +1,4 @@
+# NOT a real design: an area chosen for the first studies. Real ones: one_set.toml, two_sets.toml.
 # Air brake v1. utils/case/load_case.py turns it into the library's [airbrake] table.
 
 # PROVISIONAL: total petal area outside the airframe, fully open (m^2). From

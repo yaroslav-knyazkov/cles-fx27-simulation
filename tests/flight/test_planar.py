@@ -33,7 +33,10 @@ def test_the_parts_add_up_to_the_dry_mass(name):
     case = read_toml("cases", name)
     rocket, motor = read_toml("rockets", case["rocket"]), read_toml("motors", case["motor"])
     model = mass_layout.mass_model(rocket, motor)
-    assert model.scale == pytest.approx(1.0, abs=0.012)
+    # The parts of the .ork files, without the 2.95 kg that CS2b got later.
+    added = 2.95 if name == "cs2b" else 0.0
+    without = mass_layout.mass_model(rocket | {"dry_mass": rocket["dry_mass"] - added}, motor)
+    assert without.scale == pytest.approx(1.0, abs=0.012)
     assert model.airframe(rocket["geometry"]).mass == pytest.approx(rocket["dry_mass"], rel=1e-12)
 
 

@@ -2,7 +2,15 @@
 
 rate_hz = 10.0              # controller A runs this often
 latency_s = 0.1             # one period: the answer is applied at the next start (report)
-drag = "split"              # prediction plant: "split" (D2, nominal c(M)) or "linearised" (D1)
+delay_compensation = true   # false: predict from the present state, as if there were no delay
+
+# Prediction plant. E2 and W2 know the weather of each flight perfectly: the best case.
+drag = "split"              # "split" (D2, nominal c(M)) or "linearised" (D1)
+atmosphere = "isa"          # "isa" (E1) or "flight" (E2)
+wind = "zero"               # "zero" (W1) or "flight" (W2)
+# What the altimeter converts pressure to height with: "flight" (profile measured that day, as in
+# the report) or "isa".
+barometer_profile = "flight"
 horizontal_speed = "nominal"  # "nominal" (nominal flight, over height) or "zero"
 bisections = 7              # C3: N
 
@@ -10,11 +18,35 @@ bisections = 7              # C3: N
 # k_p = k_p_factor / A0, k_d = k_d_factor / A0. Factor 1 and 0 are the report's start values.
 # (Or give k_p in 1/m and k_d in s/m directly.) lambda is the weight of eq. a_cost in
 # runs/controller_airbrake/tune_c2.py, PROVISIONAL: one full petal stroke costs as much as 10 m of apogee error.
-# Factor 16 from runs/controller_airbrake/tune_c2.py (CS1, CS2a, CS2b, 8 flights each): J = 60600 at factor 1,
-# 2354 at 8, 2260 at 16, 2287 at 32; k_d within -0.5..0.5 s changes little.
-k_p_factor = 16.0
+# Factor 12 from runs/controller_airbrake/tune_c2.py: 50 flights each of CS1, CS2a, CS2b, EU1 and EU2, with one and
+# with two petal sets. On average its cost is 13 % above that of the best gains of each rocket, at
+# worst 73 % (CS2b, one set; output/report/results.md, 2.1). k_d within -0.5..0.5 s changes little.
+k_p_factor = 12.0
 k_d_factor = 0.0            # s
 cost_lambda = 100.0         # m^2 per full stroke
+
+# Opening when there is no valid estimate, 0 to 1. 1 is the rule of the report.
+# PROVISIONAL: to be checked against the EuRoC rules, which may ask for closed petals.
+fail_safe_opening = 1.0
+
+# The estimate is valid while the spreads are below these and at least `sensors_needed` of the two
+# sensors gave a reading within its age limit. 1: go on with the other sensor; 2: rule of the report.
+[valid_state]
+sensors_needed = 1
+height_std = 10.0           # m, spread given by the filter
+speed_std = 2.0             # m/s
+accelerometer_age = 0.05    # s since the last reading
+barometer_age = 1.0         # s
+
+# Detection of lift-off and burnout (report 9.1.7, utils/controller_airbrake/detection.py). Only in
+# the runs that test it; the others start the controller at the true burnout.
+[detection]
+remove_gravity = true       # acceleration without the g sin(elevation) that is read at rest
+liftoff_acceleration = 20.0 # m/s^2
+liftoff_speed = 5.0         # m/s
+timer_margin = 1.1          # times the nominal burn time
+burnout_acceleration = -2.5 # m/s^2
+burnout_hold = 0.2          # s
 
 # Sensor errors, PROVISIONAL. Noise per reading. Replace by measurements at rest and in flight.
 [accelerometer]
@@ -22,6 +54,7 @@ sample_rate_hz = 50.0       # report table: 100 Hz (BNO055); halved to keep Mont
 noise_std = 0.5             # m/s^2, mostly vibration (the datasheet noise is about 0.01)
 bias_std = 0.2              # m/s^2, spread of the bias left after calibration
 
+# PROVISIONAL: noise of the barometer. Replace by measurements at rest and in flight.
 [barometer]
 sample_rate_hz = 50.0       # report, table of sensors (MS5611)
 noise_std = 10.0            # Pa, about 0.9 m: flow and vibration (datasheet: 1.2 Pa)

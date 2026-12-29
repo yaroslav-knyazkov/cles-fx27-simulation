@@ -25,6 +25,8 @@ import math
 import numpy as np
 from rocket_physics import api
 
+from utils.flight.brake import largest_opening
+
 STEP = 0.5  # s, time step (C'Space cases: apogee within 0.01 m of a 0.005 s step)
 
 # Range and spacing of the atmosphere tables (m above ground).
@@ -61,7 +63,7 @@ def library_model(family: str, selection: dict):
     return info.factory(info.config_model(**selection.get("params", {})))
 
 
-@functools.cache
+@functools.lru_cache(maxsize=8)  # each flight may have its own atmosphere
 def _atmosphere_tables(atmosphere: str, elevation: float) -> tuple[Table, Table]:
     """Density and speed of sound over height above ground."""
     heights = np.arange(H_LOW, H_HIGH + H_STEP, H_STEP)
@@ -107,7 +109,9 @@ def flight_states(result, scenario: dict) -> dict[str, np.ndarray]:
 class Coast:
     """The predictor for one rocket (one scenario dict)."""
 
-    def __init__(self, scenario: dict, *, step: float = STEP):
+    def __init__(self, scenario: dict, *, step: float = STEP, q_limit: float = math.inf):
+        """q_limit: dynamic pressure (Pa) above which the brake opens less (utils/flight/brake.py)"""
+        self.q_limit = q_limit
         rocket = scenario["rocket"]
         if rocket["aero"]["name"] != "tabulated":
             raise NotImplementedError("Coast needs rocket.aero 'tabulated' (a c(M) table)")
@@ -142,6 +146,12 @@ class Coast:
 
     def mach(self, h: float, vx: float, vz: float) -> float:
         return math.hypot(vx, vz) / self.sound(h)
+
+    def largest_opening(self, h: float, vx: float, vz: float) -> float:
+        """How far the brake may open in this state."""
+        if self.q_limit == math.inf:
+            return 1.0
+        return largest_opening(0.5 * self.density(h) * (vx * vx + vz * vz), self.q_limit)
 
     def apogee(
         self,
@@ -198,6 +208,7 @@ class Coast:
         rows = []
         self._run(h, vx - wind, vz, extension, command, brake_cd, body, body_scale, rows)
         t, h_, u, w, delta = (np.array(column) for column in zip(*rows, strict=True))
+        delta = np.minimum(delta, [self.largest_opening(*state[1:4]) for state in rows])
         return {"t": t, "h": h_, "vx": u, "vz": w, "extension": delta}
 
     def _run(
@@ -224,14 +235,19 @@ class Coast:
 
         density, sound, g = self.density, self.sound, self.g
         half_area_per_mass = 0.5 * self.area / self.mass
+        q_limit = self.q_limit
 
         def derivative(height, u, w, delta):
             speed = math.sqrt(u * u + w * w)
             mach = speed / sound(height)
+            rho = density(height)
             cd = body_scale * body(mach)
             if delta:
+                q = 0.5 * rho * speed * speed
+                if q > q_limit:
+                    delta = min(delta, q_limit / q)
                 cd += delta * (constant if constant is not None else brake_cd(mach))
-            factor = half_area_per_mass * density(height) * cd * speed  # (D/m) / V
+            factor = half_area_per_mass * rho * cd * speed  # (D/m) / V
             return -factor * u, -factor * w - g
 
         def position(time):

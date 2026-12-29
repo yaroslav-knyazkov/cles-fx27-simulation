@@ -25,3 +25,8 @@ rail_elevation_deg = 1.0
 # 0 to sqrt(6) x this value. Each component then has exactly this standard deviation and zero
 # mean, but no wind is ever stronger than sqrt(6) x this value.
 wind_component_m_s = 3.0
+
+# Normal. PROVISIONAL: the air is warmer or colder than the ISA by this at every height
+# (utils/case/atmosphere.py). Only in the controlled flights of the point mass.
+# Replace by: weather data of the launch site in the launch month.
+temperature_offset_k = 10.0
